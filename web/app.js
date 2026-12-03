@@ -25,6 +25,11 @@ const state = {
   dept: "All",
   sem: "All",
   user: null,
+  records: null,
+  recordsTab: "students",
+  recordsSearch: "",
+  recordsDept: "All",
+  recordsOverlay: loadRecordsOverlay(),
   messages: [],
   history: loadStoredHistory(),
   streaming: false,
@@ -1414,19 +1419,23 @@ function renderExamples() {
 }
 
 function navigate(page) {
-  const allowed = ["landing", "dashboard", "workspace", "history"];
+  const allowed = ["landing", "dashboard", "workspace", "history", "records"];
   const target = allowed.includes(page) ? page : "landing";
   state.page = target;
   document.body.classList.toggle("is-landing", target === "landing");
   $$(".page").forEach((section) => section.classList.toggle("hidden", section.id !== `page-${target}`));
   $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.page === target));
-  const labels = { landing: "3D Campus", dashboard: "Dashboard", workspace: "Ask Campus", history: "History" };
+  const labels = { landing: "3D Campus", dashboard: "Dashboard", workspace: "Ask Campus", history: "History", records: "Records" };
   $("#pageName").textContent = labels[target];
   if (window.location.hash !== `#${target}`) {
     history.replaceState(null, "", `#${target}`);
   }
   window.scrollTo({ top: 0, behavior: "instant" });
   if (target === "history") renderHistory();
+  if (target === "records") {
+    if (!state.records) loadRecords();
+    else renderRecords();
+  }
   requestAnimationFrame(() => {
     resizeCharts();
     if (target === "landing") state.campus?.resize?.();
@@ -1454,10 +1463,118 @@ function setMoodUi(mood) {
 }
 
 /* --------------------------------------------------------------------------
-   Sign In / Create Account (Client Store + Salted SHA-256)
+   Sign In / Create Account & Role-Based Access Control (Admin / Faculty / Student)
    -------------------------------------------------------------------------- */
 const AUTH_USERS_KEY = "yantrix_users_v1";
 const AUTH_SESSION_KEY = "yantrix_session_v1";
+const RECORDS_OVERLAY_KEY = "yantrix_records_overlay_v1";
+
+const ROLE_POLICY = {
+  Admin: {
+    label: "Admin · Full Read / Write / Delete",
+    summary: "Can read, add, edit, and delete student names, attendance, marks, and fees.",
+    canAddStudent: true,
+    canEditStudent: true,
+    canDeleteStudent: true,
+    canWriteAttendance: true,
+    canDeleteAttendance: true,
+    canWriteMarks: true,
+    canDeleteMarks: true,
+    canEditFees: true,
+    canDeleteFees: true,
+  },
+  Faculty: {
+    label: "Faculty · Add Attendance & Marks",
+    summary: "Can read all records and add/update Attendance & Marks. Cannot add, edit, or remove student names.",
+    canAddStudent: false,
+    canEditStudent: false,
+    canDeleteStudent: false,
+    canWriteAttendance: true,
+    canDeleteAttendance: false,
+    canWriteMarks: true,
+    canDeleteMarks: false,
+    canEditFees: false,
+    canDeleteFees: false,
+  },
+  Student: {
+    label: "Student · Read-Only",
+    summary: "Read-only access: can inspect dashboards, Ask Campus insights, and records without editing.",
+    canAddStudent: false,
+    canEditStudent: false,
+    canDeleteStudent: false,
+    canWriteAttendance: false,
+    canDeleteAttendance: false,
+    canWriteMarks: false,
+    canDeleteMarks: false,
+    canEditFees: false,
+    canDeleteFees: false,
+  },
+};
+
+function normalizeRole(rawRole) {
+  if (rawRole === "Admin" || rawRole === "Administrator") return "Admin";
+  if (rawRole === "Faculty" || rawRole === "Academic Advisor" || rawRole === "Department Head") return "Faculty";
+  return "Student";
+}
+
+function getActiveRole() {
+  return normalizeRole(state.user?.role || "Student");
+}
+
+function getRolePolicy() {
+  return ROLE_POLICY[getActiveRole()] || ROLE_POLICY.Student;
+}
+
+function emptyOverlay() {
+  return {
+    addedStudents: [],
+    editedStudents: {},
+    deletedStudents: [],
+    addedAttendance: [],
+    editedAttendance: {},
+    deletedAttendance: [],
+    addedMarks: [],
+    editedMarks: {},
+    deletedMarks: [],
+    editedFees: {},
+    deletedFees: [],
+  };
+}
+
+function loadRecordsOverlay() {
+  try {
+    const raw = localStorage.getItem(RECORDS_OVERLAY_KEY);
+    if (!raw) return emptyOverlay();
+    return { ...emptyOverlay(), ...JSON.parse(raw) };
+  } catch {
+    return emptyOverlay();
+  }
+}
+
+function saveRecordsOverlay() {
+  try {
+    localStorage.setItem(RECORDS_OVERLAY_KEY, JSON.stringify(state.recordsOverlay));
+  } catch {
+    /* ignore storage limits */
+  }
+}
+
+function overlayHasChanges() {
+  const o = state.recordsOverlay;
+  return Boolean(
+    o.addedStudents.length ||
+      Object.keys(o.editedStudents).length ||
+      o.deletedStudents.length ||
+      o.addedAttendance.length ||
+      Object.keys(o.editedAttendance).length ||
+      o.deletedAttendance.length ||
+      o.addedMarks.length ||
+      Object.keys(o.editedMarks).length ||
+      o.deletedMarks.length ||
+      Object.keys(o.editedFees).length ||
+      o.deletedFees.length
+  );
+}
 
 async function hashSecret(secret) {
   const input = `yantrix-au-2026:${secret}`;
@@ -1494,19 +1611,27 @@ function saveUsers(users) {
 
 async function ensureDemoUser() {
   const users = loadUsers();
-  const demoEmail = "faculty@alliance.edu.in";
-  if (!users.some((u) => u.email === demoEmail)) {
-    users.push({
-      id: "demo-faculty",
-      name: "Dr. Priya Nair",
-      email: demoEmail,
-      role: "Faculty",
-      department: "MCA",
-      passwordHash: await hashSecret("Alliance@2026"),
-      createdAt: new Date().toISOString(),
-    });
-    saveUsers(users);
+  const demos = [
+    { id: "demo-admin", name: "Vikram Shetty", email: "admin@alliance.edu.in", role: "Admin", department: "Administration", pass: "Admin@2026" },
+    { id: "demo-faculty", name: "Dr. Priya Nair", email: "faculty@alliance.edu.in", role: "Faculty", department: "MCA", pass: "Alliance@2026" },
+    { id: "demo-student", name: "Ananya Sharma", email: "student@alliance.edu.in", role: "Student", department: "BCA", pass: "Student@2026" },
+  ];
+  let changed = false;
+  for (const demo of demos) {
+    if (!users.some((u) => u.email === demo.email)) {
+      users.push({
+        id: demo.id,
+        name: demo.name,
+        email: demo.email,
+        role: demo.role,
+        department: demo.department,
+        passwordHash: await hashSecret(demo.pass),
+        createdAt: new Date().toISOString(),
+      });
+      changed = true;
+    }
   }
+  if (changed) saveUsers(users);
 }
 
 function loadSessionUser() {
@@ -1519,7 +1644,9 @@ function loadSessionUser() {
 }
 
 function setSessionUser(user, remember = true) {
-  state.user = user ? { name: user.name, email: user.email, role: user.role, department: user.department } : null;
+  state.user = user
+    ? { name: user.name, email: user.email, role: normalizeRole(user.role), department: user.department }
+    : null;
   try {
     localStorage.removeItem(AUTH_SESSION_KEY);
     sessionStorage.removeItem(AUTH_SESSION_KEY);
@@ -1531,6 +1658,7 @@ function setSessionUser(user, remember = true) {
     /* ignore storage errors */
   }
   renderAccountUi();
+  if (state.page === "records") renderRecords();
 }
 
 function userInitials(name) {
@@ -1540,38 +1668,48 @@ function userInitials(name) {
 
 function renderAccountUi() {
   const user = state.user;
+  const role = getActiveRole();
+  const policy = getRolePolicy();
   const navActions = $("#landingAuthActions");
   const heroCtas = $("#heroAuthCtas");
   const sideAccount = $("#sideAccountBody");
+  const topbarRole = $("#topbarRoleBadge");
+
+  if (topbarRole) {
+    topbarRole.textContent = policy.label;
+    topbarRole.className = `role-badge-pill ${role.toLowerCase()}`;
+  }
 
   if (user) {
     const initials = escapeHtml(userInitials(user.name));
     if (navActions) {
       navActions.innerHTML = `
+        <a class="btn ghost" href="#records" data-page="records">Records</a>
         <a class="btn ghost" href="#dashboard" data-page="dashboard">Dashboard</a>
-        <div class="user-chip" title="${escapeAttr(user.email)}">
+        <button type="button" class="user-chip" data-open-settings="1" title="Open Role Settings">
           <span class="user-avatar">${initials}</span>
-          <span class="user-meta"><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.role)} · ${escapeHtml(user.department)}</small></span>
-        </div>
+          <span class="user-meta"><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(role)} · ${escapeHtml(user.department)}</small></span>
+        </button>
         <button type="button" class="btn ghost" data-signout="1">Sign Out</button>
       `;
     }
     if (heroCtas) {
       heroCtas.innerHTML = `
-        <a class="btn primary btn-lg" href="#workspace" data-page="workspace">
-          Ask Campus AI
+        <a class="btn primary btn-lg" href="#records" data-page="records">
+          Open ${escapeHtml(role)} Records
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
-        <a class="btn ghost btn-lg" href="#dashboard" data-page="dashboard">Open Live Dashboard</a>
+        <a class="btn ghost btn-lg" href="#dashboard" data-page="dashboard">Live Dashboard</a>
+        <a class="btn ghost btn-lg" href="#workspace" data-page="workspace">Ask Campus AI</a>
       `;
     }
     if (sideAccount) {
       sideAccount.innerHTML = `
         <div class="side-account-user">
           <strong>${escapeHtml(user.name)}</strong>
-          <small>${escapeHtml(user.role)} · ${escapeHtml(user.department)}</small>
+          <small>${escapeHtml(role)} · ${escapeHtml(user.department)}</small>
         </div>
-        <button type="button" class="btn ghost btn-sm" data-signout="1">Sign Out</button>
+        <button type="button" class="btn ghost btn-sm" data-open-settings="1">Settings</button>
       `;
     }
   } else {
@@ -1598,13 +1736,38 @@ function renderAccountUi() {
     if (sideAccount) {
       sideAccount.innerHTML = `
         <div class="side-account-guest">
-          <strong>Guest Explorer</strong>
-          <small>Sign in for personalized workspace</small>
+          <strong>Guest (Read-Only)</strong>
+          <small>Sign in as Admin, Faculty, or Student</small>
         </div>
         <button type="button" class="btn ghost btn-sm" data-open-auth="signin">Sign In</button>
       `;
     }
   }
+
+  renderSettingsModalState();
+}
+
+function renderSettingsModalState() {
+  const role = getActiveRole();
+  const user = state.user;
+  const sub = $("#settingsUserSubtitle");
+  if (sub) {
+    sub.textContent = user
+      ? `${user.name} (${user.email}) · Active Role: ${role}`
+      : "Not signed in · Browsing with Student (Read-Only) permissions";
+  }
+  $$(".matrix-row[data-matrix-role]").forEach((row) => {
+    row.classList.toggle("active-role", row.dataset.matrixRole === role);
+  });
+  $("#settingsSignoutBtn")?.classList.toggle("hidden", !user);
+}
+
+function updateSignupRoleNote() {
+  const sel = $("#signupRole");
+  const note = $("#authRoleNote");
+  if (!sel || !note) return;
+  const role = normalizeRole(sel.value);
+  note.innerHTML = `<strong>${escapeHtml(role)} Permissions:</strong> ${escapeHtml(ROLE_POLICY[role].summary)}`;
 }
 
 function showAuthError(message) {
@@ -1624,6 +1787,7 @@ function switchAuthTab(tab) {
   $("#signinForm")?.classList.toggle("hidden", isSignup);
   $("#signupForm")?.classList.toggle("hidden", !isSignup);
   $("#authModalTitle").textContent = isSignup ? "Create Your Account" : "Welcome Back";
+  updateSignupRoleNote();
   showAuthError("");
 }
 
@@ -1639,6 +1803,478 @@ function openAuthModal(tab = "signin") {
 function closeAuthModal() {
   $("#authModal")?.classList.add("hidden");
   showAuthError("");
+}
+
+function openSettingsModal() {
+  renderSettingsModalState();
+  $("#settingsModal")?.classList.remove("hidden");
+}
+
+function closeSettingsModal() {
+  $("#settingsModal")?.classList.add("hidden");
+}
+
+async function loginDemoRole(roleName) {
+  await ensureDemoUser();
+  const targetRole = normalizeRole(roleName);
+  const emailMap = {
+    Admin: "admin@alliance.edu.in",
+    Faculty: "faculty@alliance.edu.in",
+    Student: "student@alliance.edu.in",
+  };
+  const users = loadUsers();
+  const found = users.find((u) => u.email === emailMap[targetRole]);
+  if (found) {
+    setSessionUser(found, true);
+    closeAuthModal();
+    closeSettingsModal();
+    toast(`Signed in as ${found.name} (${found.role})`);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Role-Based Records Workspace (#page-records)
+   -------------------------------------------------------------------------- */
+async function loadRecords() {
+  const wrap = $("#recordsTableWrap");
+  if (wrap) wrap.innerHTML = '<div class="chart-empty">Loading live university records…</div>';
+  try {
+    const data = await api("/api/records");
+    state.records = data;
+    const deptSel = $("#recordsDeptFilter");
+    if (deptSel) {
+      const depts = [...new Set((data.students || []).map((s) => s.department).filter(Boolean))].sort();
+      deptSel.innerHTML = ["All", ...depts]
+        .map((d) => `<option value="${escapeAttr(d)}">${d === "All" ? "All Departments" : escapeHtml(d)}</option>`)
+        .join("");
+      deptSel.value = state.recordsDept;
+    }
+    renderRecords();
+  } catch (error) {
+    if (wrap) wrap.innerHTML = `<div class="chart-empty">Could not load records: ${escapeHtml(error.message)}</div>`;
+  }
+}
+
+function getMergedStudents() {
+  const base = state.records?.students || [];
+  const o = state.recordsOverlay;
+  const deleted = new Set(o.deletedStudents);
+  const merged = base
+    .filter((s) => !deleted.has(s.student_id))
+    .map((s) => (o.editedStudents[s.student_id] ? { ...s, ...o.editedStudents[s.student_id] } : s));
+  for (const added of o.addedStudents) {
+    if (!deleted.has(added.student_id)) merged.unshift(added);
+  }
+  return merged;
+}
+
+function getStudentNameMap() {
+  const map = new Map();
+  for (const s of getMergedStudents()) {
+    map.set(s.student_id, { name: s.full_name, department: s.department });
+  }
+  return map;
+}
+
+function getMergedAttendance() {
+  const base = state.records?.attendance || [];
+  const o = state.recordsOverlay;
+  const deleted = new Set(o.deletedAttendance);
+  const deletedStudents = new Set(o.deletedStudents);
+  const nameMap = getStudentNameMap();
+  const merged = base
+    .filter((r) => !deleted.has(String(r.attendance_id)) && !deletedStudents.has(r.student_id))
+    .map((r) => {
+      const row = o.editedAttendance[String(r.attendance_id)] ? { ...r, ...o.editedAttendance[String(r.attendance_id)] } : { ...r };
+      const st = nameMap.get(row.student_id);
+      if (st) {
+        row.student_name = st.name;
+        row.department = st.department;
+      }
+      row.attendance_pct = row.total_classes > 0 ? Math.round((row.classes_attended * 1000) / row.total_classes) / 10 : 0;
+      return row;
+    });
+  for (const added of o.addedAttendance) {
+    if (!deleted.has(String(added.attendance_id)) && !deletedStudents.has(added.student_id)) {
+      const st = nameMap.get(added.student_id);
+      merged.unshift({
+        ...added,
+        student_name: st?.name || added.student_name || added.student_id,
+        department: st?.department || added.department || "—",
+        attendance_pct: added.total_classes > 0 ? Math.round((added.classes_attended * 1000) / added.total_classes) / 10 : 0,
+      });
+    }
+  }
+  return merged;
+}
+
+function getMergedMarks() {
+  const base = state.records?.marks || [];
+  const o = state.recordsOverlay;
+  const deleted = new Set(o.deletedMarks);
+  const deletedStudents = new Set(o.deletedStudents);
+  const nameMap = getStudentNameMap();
+  const merged = base
+    .filter((r) => !deleted.has(String(r.assessment_id)) && !deletedStudents.has(r.student_id))
+    .map((r) => {
+      const row = o.editedMarks[String(r.assessment_id)] ? { ...r, ...o.editedMarks[String(r.assessment_id)] } : { ...r };
+      const st = nameMap.get(row.student_id);
+      if (st) {
+        row.student_name = st.name;
+        row.department = st.department;
+      }
+      row.total_marks = Math.round((Number(row.internal_marks) + Number(row.exam_marks)) * 10) / 10;
+      return row;
+    });
+  for (const added of o.addedMarks) {
+    if (!deleted.has(String(added.assessment_id)) && !deletedStudents.has(added.student_id)) {
+      const st = nameMap.get(added.student_id);
+      merged.unshift({
+        ...added,
+        student_name: st?.name || added.student_name || added.student_id,
+        department: st?.department || added.department || "—",
+        total_marks: Math.round((Number(added.internal_marks) + Number(added.exam_marks)) * 10) / 10,
+      });
+    }
+  }
+  return merged;
+}
+
+function getMergedFees() {
+  const base = state.records?.fees || [];
+  const o = state.recordsOverlay;
+  const deleted = new Set(o.deletedFees);
+  const deletedStudents = new Set(o.deletedStudents);
+  const nameMap = getStudentNameMap();
+  return base
+    .filter((r) => !deleted.has(String(r.payment_id)) && !deletedStudents.has(r.student_id))
+    .map((r) => {
+      const row = o.editedFees[String(r.payment_id)] ? { ...r, ...o.editedFees[String(r.payment_id)] } : { ...r };
+      const st = nameMap.get(row.student_id);
+      if (st) {
+        row.student_name = st.name;
+        row.department = st.department;
+      }
+      row.balance = Math.max(0, Number(row.total_fees) - Number(row.amount_paid));
+      return row;
+    });
+}
+
+function renderRecords() {
+  const role = getActiveRole();
+  const policy = getRolePolicy();
+  const tab = state.recordsTab;
+  const banner = $("#recordsRoleBanner");
+  const titleEl = $("#recordsBannerTitle");
+  const descEl = $("#recordsBannerDesc");
+  const primaryBtn = $("#recordsPrimaryActionBtn");
+  const resetBtn = $("#resetOverlayBtn");
+  const countLabel = $("#recordsCountLabel");
+  const wrap = $("#recordsTableWrap");
+
+  if (banner) banner.className = `role-banner glass ${role.toLowerCase()}`;
+  if (titleEl) titleEl.textContent = policy.label;
+  if (descEl) descEl.textContent = policy.summary;
+  if (resetBtn) resetBtn.classList.toggle("hidden", !overlayHasChanges() || role === "Student");
+
+  $$(".records-tab").forEach((b) => b.classList.toggle("active", b.dataset.recTab === tab));
+
+  if (primaryBtn) {
+    let btnLabel = "";
+    if (tab === "students" && policy.canAddStudent) btnLabel = "+ Add Student";
+    else if (tab === "attendance" && policy.canWriteAttendance) btnLabel = "+ Add Attendance";
+    else if (tab === "marks" && policy.canWriteMarks) btnLabel = "+ Add Marks";
+    primaryBtn.textContent = btnLabel;
+    primaryBtn.classList.toggle("hidden", !btnLabel);
+  }
+
+  if (!state.records) return;
+
+  const q = state.recordsSearch.trim().toLowerCase();
+  const dept = state.recordsDept || "All";
+  let rows = [];
+  if (tab === "students") rows = getMergedStudents();
+  else if (tab === "attendance") rows = getMergedAttendance();
+  else if (tab === "marks") rows = getMergedMarks();
+  else rows = getMergedFees();
+
+  rows = rows.filter((row) => {
+    if (dept !== "All" && row.department !== dept) return false;
+    if (!q) return true;
+    return Object.values(row).some((val) => String(val ?? "").toLowerCase().includes(q));
+  });
+
+  if (countLabel) {
+    countLabel.textContent = `Showing ${Math.min(rows.length, 150)} of ${rows.length} matching ${tab} records`;
+  }
+
+  const slice = rows.slice(0, 150);
+  if (!slice.length) {
+    wrap.innerHTML = '<div class="chart-empty">No matching records found.</div>';
+    return;
+  }
+
+  if (tab === "students") {
+    wrap.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Student Name</th><th>Department</th><th>Sem</th><th>Email</th><th>Admission</th><th>Actions</th></tr></thead>
+      <tbody>${slice.map((r) => `<tr>
+        <td>${escapeHtml(r.student_id)}</td>
+        <td><strong>${escapeHtml(r.full_name)}</strong></td>
+        <td>${escapeHtml(r.department)}</td>
+        <td>${escapeHtml(r.semester)}</td>
+        <td>${escapeHtml(r.email)}</td>
+        <td>${escapeHtml(r.admission_year)}</td>
+        <td>${
+          policy.canEditStudent || policy.canDeleteStudent
+            ? `<div class="row-actions">
+                ${policy.canEditStudent ? `<button type="button" class="row-btn" data-rec-edit="student" data-rec-id="${escapeAttr(r.student_id)}">Edit</button>` : ""}
+                ${policy.canDeleteStudent ? `<button type="button" class="row-btn danger" data-rec-del="student" data-rec-id="${escapeAttr(r.student_id)}">Delete</button>` : ""}
+              </div>`
+            : `<span class="row-lock">Read-Only</span>`
+        }</td>
+      </tr>`).join("")}</tbody></table>`;
+    return;
+  }
+
+  if (tab === "attendance") {
+    wrap.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Student</th><th>Department</th><th>Course</th><th>Attended</th><th>Total</th><th>%</th><th>Actions</th></tr></thead>
+      <tbody>${slice.map((r) => `<tr>
+        <td>#${escapeHtml(r.attendance_id)}</td>
+        <td><strong>${escapeHtml(r.student_name)}</strong> (${escapeHtml(r.student_id)})</td>
+        <td>${escapeHtml(r.department)}</td>
+        <td>${escapeHtml(r.course_name)}</td>
+        <td>${escapeHtml(r.classes_attended)}</td>
+        <td>${escapeHtml(r.total_classes)}</td>
+        <td>${escapeHtml(r.attendance_pct)}%</td>
+        <td>${
+          policy.canWriteAttendance || policy.canDeleteAttendance
+            ? `<div class="row-actions">
+                ${policy.canWriteAttendance ? `<button type="button" class="row-btn" data-rec-edit="attendance" data-rec-id="${escapeAttr(r.attendance_id)}">Update</button>` : ""}
+                ${policy.canDeleteAttendance ? `<button type="button" class="row-btn danger" data-rec-del="attendance" data-rec-id="${escapeAttr(r.attendance_id)}">Delete</button>` : ""}
+              </div>`
+            : `<span class="row-lock">Read-Only</span>`
+        }</td>
+      </tr>`).join("")}</tbody></table>`;
+    return;
+  }
+
+  if (tab === "marks") {
+    wrap.innerHTML = `<table>
+      <thead><tr><th>ID</th><th>Student</th><th>Department</th><th>Course</th><th>Internal</th><th>Exam</th><th>Total /100</th><th>Assignment</th><th>Actions</th></tr></thead>
+      <tbody>${slice.map((r) => `<tr>
+        <td>#${escapeHtml(r.assessment_id)}</td>
+        <td><strong>${escapeHtml(r.student_name)}</strong> (${escapeHtml(r.student_id)})</td>
+        <td>${escapeHtml(r.department)}</td>
+        <td>${escapeHtml(r.course_name)}</td>
+        <td>${escapeHtml(r.internal_marks)}</td>
+        <td>${escapeHtml(r.exam_marks)}</td>
+        <td><strong>${escapeHtml(r.total_marks)}</strong></td>
+        <td>${escapeHtml(r.assignment_score)}</td>
+        <td>${
+          policy.canWriteMarks || policy.canDeleteMarks
+            ? `<div class="row-actions">
+                ${policy.canWriteMarks ? `<button type="button" class="row-btn" data-rec-edit="marks" data-rec-id="${escapeAttr(r.assessment_id)}">Update</button>` : ""}
+                ${policy.canDeleteMarks ? `<button type="button" class="row-btn danger" data-rec-del="marks" data-rec-id="${escapeAttr(r.assessment_id)}">Delete</button>` : ""}
+              </div>`
+            : `<span class="row-lock">Read-Only</span>`
+        }</td>
+      </tr>`).join("")}</tbody></table>`;
+    return;
+  }
+
+  wrap.innerHTML = `<table>
+    <thead><tr><th>ID</th><th>Student</th><th>Department</th><th>Total Fees</th><th>Paid</th><th>Balance</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>${slice.map((r) => `<tr>
+      <td>#${escapeHtml(r.payment_id)}</td>
+      <td><strong>${escapeHtml(r.student_name)}</strong> (${escapeHtml(r.student_id)})</td>
+      <td>${escapeHtml(r.department)}</td>
+      <td>${fmtCurrency(r.total_fees)}</td>
+      <td>${fmtCurrency(r.amount_paid)}</td>
+      <td>${fmtCurrency(r.balance)}</td>
+      <td>${escapeHtml(r.payment_status)}</td>
+      <td>${
+        policy.canEditFees || policy.canDeleteFees
+          ? `<div class="row-actions">
+              ${policy.canEditFees ? `<button type="button" class="row-btn" data-rec-edit="fee" data-rec-id="${escapeAttr(r.payment_id)}">Update</button>` : ""}
+              ${policy.canDeleteFees ? `<button type="button" class="row-btn danger" data-rec-del="fee" data-rec-id="${escapeAttr(r.payment_id)}">Delete</button>` : ""}
+            </div>`
+          : `<span class="row-lock">Read-Only</span>`
+      }</td>
+    </tr>`).join("")}</tbody></table>`;
+}
+
+function closeRecordEditModal() {
+  $("#recordEditModal")?.classList.add("hidden");
+  $("#recordEditError")?.classList.add("hidden");
+}
+
+function showRecordEditError(msg) {
+  const el = $("#recordEditError");
+  if (!el) return;
+  el.textContent = msg || "";
+  el.classList.toggle("hidden", !msg);
+}
+
+function openRecordEditor(kind, recordId = null) {
+  const policy = getRolePolicy();
+  const role = getActiveRole();
+  const modal = $("#recordEditModal");
+  const title = $("#recordEditTitle");
+  const sub = $("#recordEditSub");
+  const form = $("#recordEditForm");
+  if (!modal || !form) return;
+
+  if (kind === "student") {
+    if (recordId ? !policy.canEditStudent : !policy.canAddStudent) {
+      toast(`${role} role cannot ${recordId ? "edit" : "add"} students.`, "error");
+      return;
+    }
+    const existing = recordId ? getMergedStudents().find((s) => s.student_id === recordId) : null;
+    title.textContent = existing ? `Edit Student · ${existing.student_id}` : "Add New Student";
+    sub.textContent = "Admin permission · Student directory record";
+    const nextId = existing?.student_id || `U${String(getMergedStudents().length + 1).padStart(4, "0")}`;
+    form.dataset.kind = "student";
+    form.dataset.recId = existing ? existing.student_id : "";
+    form.innerHTML = `
+      <label class="field"><span>Student ID</span><input type="text" name="student_id" value="${escapeAttr(nextId)}" ${existing ? "readonly" : "required"} /></label>
+      <label class="field"><span>Full Name</span><input type="text" name="full_name" value="${escapeAttr(existing?.full_name || "")}" required placeholder="e.g. Rohan Verma" /></label>
+      <div class="field-grid">
+        <label class="field"><span>Department</span><select name="department">
+          ${["BCA", "BSc Data Science", "MCA"].map((d) => `<option value="${d}" ${existing?.department === d ? "selected" : ""}>${d}</option>`).join("")}
+        </select></label>
+        <label class="field"><span>Semester</span><select name="semester">
+          ${[2, 4, 6].map((s) => `<option value="${s}" ${Number(existing?.semester) === s ? "selected" : ""}>Semester ${s}</option>`).join("")}
+        </select></label>
+      </div>
+      <div class="field-grid">
+        <label class="field"><span>Email</span><input type="email" name="email" value="${escapeAttr(existing?.email || `${nextId.toLowerCase()}@example.edu`)}" required /></label>
+        <label class="field"><span>Admission Year</span><input type="number" name="admission_year" value="${escapeAttr(existing?.admission_year || 2026)}" min="2020" max="2030" required /></label>
+      </div>
+      <button type="submit" class="btn primary btn-block">${existing ? "Save Student Changes" : "Add Student"}</button>
+    `;
+  } else if (kind === "attendance") {
+    if (!policy.canWriteAttendance) {
+      toast(`${role} role cannot modify attendance.`, "error");
+      return;
+    }
+    const existing = recordId ? getMergedAttendance().find((r) => String(r.attendance_id) === String(recordId)) : null;
+    const students = getMergedStudents();
+    const courses = state.records?.courses || [];
+    title.textContent = existing ? `Update Attendance · #${existing.attendance_id}` : "Add Attendance Record";
+    sub.textContent = `${role} permission · Attendance tracking`;
+    form.dataset.kind = "attendance";
+    form.dataset.recId = existing ? String(existing.attendance_id) : "";
+    form.innerHTML = `
+      <label class="field"><span>Student</span><select name="student_id" ${existing ? "disabled" : ""}>
+        ${students.map((s) => `<option value="${escapeAttr(s.student_id)}" ${existing?.student_id === s.student_id ? "selected" : ""}>${escapeHtml(s.student_id)} · ${escapeHtml(s.full_name)}</option>`).join("")}
+      </select></label>
+      <label class="field"><span>Course</span><select name="course_id" ${existing ? "disabled" : ""}>
+        ${courses.map((c) => `<option value="${escapeAttr(c.course_id)}" ${existing?.course_id === c.course_id ? "selected" : ""}>${escapeHtml(c.course_id)} · ${escapeHtml(c.course_name)}</option>`).join("")}
+      </select></label>
+      <div class="field-grid">
+        <label class="field"><span>Classes Attended</span><input type="number" name="classes_attended" value="${escapeAttr(existing?.classes_attended ?? 24)}" min="0" max="100" required /></label>
+        <label class="field"><span>Total Classes</span><input type="number" name="total_classes" value="${escapeAttr(existing?.total_classes ?? 30)}" min="1" max="120" required /></label>
+      </div>
+      <button type="submit" class="btn primary btn-block">${existing ? "Update Attendance" : "Add Attendance"}</button>
+    `;
+  } else if (kind === "marks") {
+    if (!policy.canWriteMarks) {
+      toast(`${role} role cannot modify marks.`, "error");
+      return;
+    }
+    const existing = recordId ? getMergedMarks().find((r) => String(r.assessment_id) === String(recordId)) : null;
+    const students = getMergedStudents();
+    const courses = state.records?.courses || [];
+    title.textContent = existing ? `Update Marks · #${existing.assessment_id}` : "Add Assessment Marks";
+    sub.textContent = `${role} permission · Internal & Exam scores`;
+    form.dataset.kind = "marks";
+    form.dataset.recId = existing ? String(existing.assessment_id) : "";
+    form.innerHTML = `
+      <label class="field"><span>Student</span><select name="student_id" ${existing ? "disabled" : ""}>
+        ${students.map((s) => `<option value="${escapeAttr(s.student_id)}" ${existing?.student_id === s.student_id ? "selected" : ""}>${escapeHtml(s.student_id)} · ${escapeHtml(s.full_name)}</option>`).join("")}
+      </select></label>
+      <label class="field"><span>Course</span><select name="course_id" ${existing ? "disabled" : ""}>
+        ${courses.map((c) => `<option value="${escapeAttr(c.course_id)}" ${existing?.course_id === c.course_id ? "selected" : ""}>${escapeHtml(c.course_id)} · ${escapeHtml(c.course_name)}</option>`).join("")}
+      </select></label>
+      <div class="field-grid">
+        <label class="field"><span>Internal (/30)</span><input type="number" step="0.1" name="internal_marks" value="${escapeAttr(existing?.internal_marks ?? 22)}" min="0" max="30" required /></label>
+        <label class="field"><span>Exam (/70)</span><input type="number" step="0.1" name="exam_marks" value="${escapeAttr(existing?.exam_marks ?? 48)}" min="0" max="70" required /></label>
+      </div>
+      <label class="field"><span>Assignment Score (/100)</span><input type="number" step="0.1" name="assignment_score" value="${escapeAttr(existing?.assignment_score ?? 75)}" min="0" max="100" required /></label>
+      <button type="submit" class="btn primary btn-block">${existing ? "Update Marks" : "Add Marks"}</button>
+    `;
+  } else if (kind === "fee") {
+    if (!policy.canEditFees) {
+      toast(`${role} role cannot update fee records.`, "error");
+      return;
+    }
+    const existing = getMergedFees().find((r) => String(r.payment_id) === String(recordId));
+    if (!existing) return;
+    title.textContent = `Update Fee · ${existing.student_name}`;
+    sub.textContent = "Admin permission · Fee status update";
+    form.dataset.kind = "fee";
+    form.dataset.recId = String(existing.payment_id);
+    form.innerHTML = `
+      <label class="field"><span>Total Fees (₹)</span><input type="number" name="total_fees" value="${escapeAttr(existing.total_fees)}" min="0" required /></label>
+      <label class="field"><span>Amount Paid (₹)</span><input type="number" name="amount_paid" value="${escapeAttr(existing.amount_paid)}" min="0" required /></label>
+      <label class="field"><span>Payment Status</span><select name="payment_status">
+        ${["Paid", "Partial"].map((st) => `<option value="${st}" ${existing.payment_status === st ? "selected" : ""}>${st}</option>`).join("")}
+      </select></label>
+      <button type="submit" class="btn primary btn-block">Save Fee Update</button>
+    `;
+  }
+
+  showRecordEditError("");
+  modal.classList.remove("hidden");
+}
+
+function handleDeleteRecord(kind, recId) {
+  const policy = getRolePolicy();
+  const role = getActiveRole();
+  const o = state.recordsOverlay;
+
+  if (kind === "student") {
+    if (!policy.canDeleteStudent) {
+      toast(`${role} role cannot remove student records.`, "error");
+      return;
+    }
+    if (!o.deletedStudents.includes(recId)) o.deletedStudents.push(recId);
+    o.addedStudents = o.addedStudents.filter((s) => s.student_id !== recId);
+    delete o.editedStudents[recId];
+    toast(`Removed student ${recId} from workspace view.`);
+  } else if (kind === "attendance") {
+    if (!policy.canDeleteAttendance) {
+      toast(`${role} role cannot delete attendance records.`, "error");
+      return;
+    }
+    const key = String(recId);
+    if (!o.deletedAttendance.includes(key)) o.deletedAttendance.push(key);
+    o.addedAttendance = o.addedAttendance.filter((r) => String(r.attendance_id) !== key);
+    delete o.editedAttendance[key];
+    toast(`Deleted attendance #${key}.`);
+  } else if (kind === "marks") {
+    if (!policy.canDeleteMarks) {
+      toast(`${role} role cannot delete marks records.`, "error");
+      return;
+    }
+    const key = String(recId);
+    if (!o.deletedMarks.includes(key)) o.deletedMarks.push(key);
+    o.addedMarks = o.addedMarks.filter((r) => String(r.assessment_id) !== key);
+    delete o.editedMarks[key];
+    toast(`Deleted marks #${key}.`);
+  } else if (kind === "fee") {
+    if (!policy.canDeleteFees) {
+      toast(`${role} role cannot delete fee records.`, "error");
+      return;
+    }
+    const key = String(recId);
+    if (!o.deletedFees.includes(key)) o.deletedFees.push(key);
+    delete o.editedFees[key];
+    toast(`Deleted fee record #${key}.`);
+  }
+  saveRecordsOverlay();
+  renderRecords();
 }
 
 function bindEvents() {
@@ -1667,21 +2303,27 @@ function bindEvents() {
     });
   });
 
+  $("#signupRole")?.addEventListener("change", updateSignupRoleNote);
+
   $("#authCloseBtn")?.addEventListener("click", closeAuthModal);
   $("#authModal")?.addEventListener("click", (event) => {
     if (event.target.id === "authModal") closeAuthModal();
   });
-  window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !$("#authModal")?.classList.contains("hidden")) {
-      closeAuthModal();
-    }
+  $("#settingsCloseBtn")?.addEventListener("click", closeSettingsModal);
+  $("#settingsModal")?.addEventListener("click", (event) => {
+    if (event.target.id === "settingsModal") closeSettingsModal();
+  });
+  $("#recordEditCloseBtn")?.addEventListener("click", closeRecordEditModal);
+  $("#recordEditModal")?.addEventListener("click", (event) => {
+    if (event.target.id === "recordEditModal") closeRecordEditModal();
   });
 
-  $("#demoFillBtn")?.addEventListener("click", async () => {
-    await ensureDemoUser();
-    $("#signinEmail").value = "faculty@alliance.edu.in";
-    $("#signinPassword").value = "Alliance@2026";
-    $("#signinForm").requestSubmit();
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") {
+      closeAuthModal();
+      closeSettingsModal();
+      closeRecordEditModal();
+    }
   });
 
   $("#signinForm")?.addEventListener("submit", async (event) => {
@@ -1702,19 +2344,19 @@ function bindEvents() {
     const found = users.find((u) => u.email === email);
     const hashed = await hashSecret(password);
     if (!found || found.passwordHash !== hashed) {
-      showAuthError("Invalid email or password. Try 'Try Demo Faculty' or create a new account.");
+      showAuthError("Invalid email or password. Use a Quick Demo button or create a new account.");
       return;
     }
     setSessionUser(found, remember);
     closeAuthModal();
-    toast(`Signed in as ${found.name}`);
+    toast(`Signed in as ${found.name} (${normalizeRole(found.role)})`);
   });
 
   $("#signupForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = $("#signupName").value.trim();
     const email = $("#signupEmail").value.trim().toLowerCase();
-    const role = $("#signupRole").value;
+    const role = normalizeRole($("#signupRole").value);
     const department = $("#signupDept").value;
     const password = $("#signupPassword").value;
     const confirm = $("#signupConfirm").value;
@@ -1757,7 +2399,159 @@ function bindEvents() {
     setSessionUser(newUser, true);
     closeAuthModal();
     $("#signupForm").reset();
-    toast(`Account created! Welcome, ${name}`);
+    toast(`Account created (${role})! Welcome, ${name}`);
+  });
+
+  $("#recordsSearch")?.addEventListener("input", (event) => {
+    state.recordsSearch = event.target.value || "";
+    renderRecords();
+  });
+  $("#recordsDeptFilter")?.addEventListener("change", (event) => {
+    state.recordsDept = event.target.value || "All";
+    renderRecords();
+  });
+  $("#recordsPrimaryActionBtn")?.addEventListener("click", () => {
+    const tab = state.recordsTab;
+    if (tab === "students") openRecordEditor("student");
+    else if (tab === "attendance") openRecordEditor("attendance");
+    else if (tab === "marks") openRecordEditor("marks");
+  });
+
+  const resetOverlay = () => {
+    state.recordsOverlay = emptyOverlay();
+    saveRecordsOverlay();
+    renderRecords();
+    toast("Workspace edits reset to live read-only database.");
+  };
+  $("#resetOverlayBtn")?.addEventListener("click", resetOverlay);
+  $("#settingsResetBtn")?.addEventListener("click", resetOverlay);
+
+  $("#recordEditForm")?.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const kind = form.dataset.kind;
+    const recId = form.dataset.recId;
+    const policy = getRolePolicy();
+    const data = new FormData(form);
+    const o = state.recordsOverlay;
+
+    if (kind === "student") {
+      if (recId ? !policy.canEditStudent : !policy.canAddStudent) {
+        showRecordEditError("Permission denied for your current role.");
+        return;
+      }
+      const studentId = (recId || String(data.get("student_id") || "")).trim().toUpperCase();
+      const fullName = String(data.get("full_name") || "").trim();
+      const department = String(data.get("department") || "BCA");
+      const semester = Number(data.get("semester") || 2);
+      const email = String(data.get("email") || "").trim();
+      const admissionYear = Number(data.get("admission_year") || 2026);
+      if (!studentId || fullName.length < 2) {
+        showRecordEditError("Student ID and full name are required.");
+        return;
+      }
+      if (recId) {
+        const addedIdx = o.addedStudents.findIndex((s) => s.student_id === recId);
+        const updated = { student_id: recId, full_name: fullName, department, semester, email, admission_year: admissionYear };
+        if (addedIdx >= 0) o.addedStudents[addedIdx] = updated;
+        else o.editedStudents[recId] = updated;
+        toast(`Updated student ${fullName}`);
+      } else {
+        if (getMergedStudents().some((s) => s.student_id === studentId)) {
+          showRecordEditError(`Student ID ${studentId} already exists.`);
+          return;
+        }
+        o.addedStudents.unshift({ student_id: studentId, full_name: fullName, department, semester, email, admission_year: admissionYear });
+        toast(`Added student ${fullName} (${studentId})`);
+      }
+    } else if (kind === "attendance") {
+      if (!policy.canWriteAttendance) {
+        showRecordEditError("Permission denied for your current role.");
+        return;
+      }
+      const attended = Number(data.get("classes_attended"));
+      const total = Number(data.get("total_classes"));
+      if (!Number.isFinite(attended) || !Number.isFinite(total) || total <= 0 || attended < 0 || attended > total) {
+        showRecordEditError("Classes attended must be between 0 and total classes.");
+        return;
+      }
+      if (recId) {
+        const addedIdx = o.addedAttendance.findIndex((r) => String(r.attendance_id) === recId);
+        if (addedIdx >= 0) {
+          o.addedAttendance[addedIdx].classes_attended = attended;
+          o.addedAttendance[addedIdx].total_classes = total;
+        } else {
+          o.editedAttendance[recId] = { classes_attended: attended, total_classes: total };
+        }
+        toast(`Updated attendance #${recId}`);
+      } else {
+        const studentId = String(data.get("student_id") || "");
+        const courseId = String(data.get("course_id") || "");
+        const course = (state.records?.courses || []).find((c) => c.course_id === courseId);
+        const newId = `NEW-${Date.now().toString().slice(-4)}`;
+        o.addedAttendance.unshift({
+          attendance_id: newId,
+          student_id: studentId,
+          course_id: courseId,
+          course_name: course?.course_name || courseId,
+          classes_attended: attended,
+          total_classes: total,
+        });
+        toast(`Added attendance for ${studentId}`);
+      }
+    } else if (kind === "marks") {
+      if (!policy.canWriteMarks) {
+        showRecordEditError("Permission denied for your current role.");
+        return;
+      }
+      const internal = Number(data.get("internal_marks"));
+      const exam = Number(data.get("exam_marks"));
+      const assign = Number(data.get("assignment_score"));
+      if (internal < 0 || internal > 30 || exam < 0 || exam > 70 || assign < 0 || assign > 100) {
+        showRecordEditError("Internal must be 0–30, Exam 0–70, and Assignment 0–100.");
+        return;
+      }
+      if (recId) {
+        const addedIdx = o.addedMarks.findIndex((r) => String(r.assessment_id) === recId);
+        if (addedIdx >= 0) {
+          o.addedMarks[addedIdx].internal_marks = internal;
+          o.addedMarks[addedIdx].exam_marks = exam;
+          o.addedMarks[addedIdx].assignment_score = assign;
+        } else {
+          o.editedMarks[recId] = { internal_marks: internal, exam_marks: exam, assignment_score: assign };
+        }
+        toast(`Updated marks #${recId}`);
+      } else {
+        const studentId = String(data.get("student_id") || "");
+        const courseId = String(data.get("course_id") || "");
+        const course = (state.records?.courses || []).find((c) => c.course_id === courseId);
+        const newId = `NEW-${Date.now().toString().slice(-4)}`;
+        o.addedMarks.unshift({
+          assessment_id: newId,
+          student_id: studentId,
+          course_id: courseId,
+          course_name: course?.course_name || courseId,
+          internal_marks: internal,
+          exam_marks: exam,
+          assignment_score: assign,
+        });
+        toast(`Added marks for ${studentId}`);
+      }
+    } else if (kind === "fee") {
+      if (!policy.canEditFees) {
+        showRecordEditError("Permission denied for your current role.");
+        return;
+      }
+      const totalFees = Number(data.get("total_fees"));
+      const amountPaid = Number(data.get("amount_paid"));
+      const status = String(data.get("payment_status") || "Partial");
+      o.editedFees[recId] = { total_fees: totalFees, amount_paid: amountPaid, payment_status: status };
+      toast(`Updated fee record #${recId}`);
+    }
+
+    saveRecordsOverlay();
+    closeRecordEditModal();
+    renderRecords();
   });
 
   $("#deptFilter").addEventListener("change", (event) => {
@@ -1857,7 +2651,36 @@ function bindEvents() {
     if (signoutBtn) {
       event.preventDefault();
       setSessionUser(null);
+      closeSettingsModal();
       toast("Signed out.");
+      return;
+    }
+    const settingsBtn = event.target.closest("[data-open-settings]");
+    if (settingsBtn) {
+      event.preventDefault();
+      openSettingsModal();
+      return;
+    }
+    const demoRoleBtn = event.target.closest("[data-demo-role]");
+    if (demoRoleBtn) {
+      event.preventDefault();
+      loginDemoRole(demoRoleBtn.dataset.demoRole);
+      return;
+    }
+    const recTabBtn = event.target.closest("[data-rec-tab]");
+    if (recTabBtn) {
+      state.recordsTab = recTabBtn.dataset.recTab;
+      renderRecords();
+      return;
+    }
+    const recEditBtn = event.target.closest("[data-rec-edit]");
+    if (recEditBtn) {
+      openRecordEditor(recEditBtn.dataset.recEdit, recEditBtn.dataset.recId);
+      return;
+    }
+    const recDelBtn = event.target.closest("[data-rec-del]");
+    if (recDelBtn) {
+      handleDeleteRecord(recDelBtn.dataset.recDel, recDelBtn.dataset.recId);
       return;
     }
     const questionButton = event.target.closest("[data-q]");
