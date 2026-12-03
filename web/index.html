@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>YANTRIX · Autonomous University Intelligence</title>
+  <meta name="description" content="Live, read-only university intelligence with a LangGraph agent and a 3D digital campus." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236c7cff'/%3E%3Cpath d='M18 22l14-7 14 7-14 7-14-7zm0 10l14 7 14-7v10l-14 7-14-7V32z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <div class="orb orb-a"></div>
+    <div class="orb orb-b"></div>
+    <div class="orb orb-c"></div>
+    <div class="grid-plane"></div>
+  </div>
+
+  <aside class="sidebar">
+    <a class="brand" href="#dashboard">
+      <span class="brand-mark">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+          <path d="M3 12.5 12 17l9-4.5M3 16.5 12 21l9-4.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".65"/>
+        </svg>
+      </span>
+      <span class="brand-text">
+        <strong>YANTRIX</strong>
+        <small>University Intelligence</small>
+      </span>
+    </a>
+
+    <nav class="nav" aria-label="Primary">
+      <a href="#dashboard" class="nav-link" data-page="dashboard">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/></svg>
+        <span>Dashboard</span><em>01</em>
+      </a>
+      <a href="#workspace" class="nav-link" data-page="workspace">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H7l-4 2 1.2-4.2A8 8 0 1 1 21 12Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M8 11h8M8 14.5h5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>Ask Campus</span><em>02</em>
+      </a>
+      <a href="#history" class="nav-link" data-page="history">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <span>History</span><em>03</em>
+      </a>
+    </nav>
+
+    <div class="side-block">
+      <div class="side-label">Data source</div>
+      <div class="side-status" id="dbStatus">
+        <span class="pulse-dot"></span>
+        <div><strong>Connecting…</strong><small>read-only SQLite</small></div>
+      </div>
+      <div class="side-meta" id="dbMeta">—</div>
+    </div>
+
+    <div class="side-block">
+      <div class="side-label">Reasoning model</div>
+      <div class="side-status" id="llmStatus">
+        <span class="pulse-dot amber"></span>
+        <div><strong>Checking…</strong><small>provider</small></div>
+      </div>
+      <div class="side-meta" id="llmMeta">—</div>
+    </div>
+
+    <div class="side-block side-safety">
+      <div class="side-label">Safety contract</div>
+      <ul>
+        <li>One SELECT / WITH per query</li>
+        <li>Writes, DDL &amp; PRAGMA blocked</li>
+        <li>Hard row cap of 500</li>
+        <li>Every answer shows its SQL</li>
+      </ul>
+    </div>
+
+    <div class="side-foot">
+      <span class="live-dot"></span>
+      <span>Live data · session-only history</span>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="crumbs">
+        <span>Alliance University</span>
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <strong id="pageName">Dashboard</strong>
+      </div>
+      <div class="top-actions">
+        <span class="live-pill"><i></i> Live read-only SQL</span>
+        <button class="icon-btn" id="refreshBtn" title="Refresh live data" aria-label="Refresh live data">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- ============================== DASHBOARD ============================== -->
+    <section class="page" id="page-dashboard">
+      <div class="hero glass" id="hero">
+        <div class="hero-canvas-wrap">
+          <canvas id="campusCanvas" aria-label="Interactive 3D model of the Alliance University campus"></canvas>
+          <div class="hero-vignette"></div>
+        </div>
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span>YANTRIX 2026 · Alliance University</div>
+          <h1>Autonomous<br/><span class="grad-text">University Intelligence</span></h1>
+          <p>Ask a question in plain English. A LangGraph agent inspects the live schema, plans, writes guarded SQL, self-corrects, analyses the rows and answers with the exact query behind it.</p>
+          <div class="hero-actions">
+            <a class="btn primary" href="#workspace">
+              Ask the campus
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
+            <button class="btn ghost" id="tourBtn" type="button">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              <span id="tourLabel">Pause 3D</span>
+            </button>
+          </div>
+          <div class="hero-badges">
+            <span class="chip"><i class="dot teal"></i>Live SQL</span>
+            <span class="chip"><i class="dot indigo"></i>Read-only</span>
+            <span class="chip"><i class="dot amber"></i>Auditable</span>
+          </div>
+        </div>
+        <div class="hero-stats glass-inner">
+          <div class="hero-stat">
+            <span id="heroStudents">—</span>
+            <small>students</small>
+          </div>
+          <div class="hero-stat">
+            <span id="heroAttendance">—</span>
+            <small>avg attendance</small>
+          </div>
+          <div class="hero-stat">
+            <span id="heroAtRisk">—</span>
+            <small>at risk</small>
+          </div>
+        </div>
+        <div class="hero-hint"><span class="mouse"></span>Drag the campus to orbit</div>
+      </div>
+
+      <div class="section-row">
+        <div class="section-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span>Live overview</div>
+          <h2>Every number is a query</h2>
+          <p>No static charts. Filters re-query the read-only database and every panel exposes the SQL it ran.</p>
+        </div>
+        <div class="filters glass-inner">
+          <label>
+            <span>Department</span>
+            <select id="deptFilter"><option>All</option></select>
+          </label>
+          <label>
+            <span>Semester</span>
+            <select id="semFilter"><option>All</option></select>
+          </label>
+          <span class="filter-state" id="filterState"><i></i>Synced</span>
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid">
+        <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+        <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+      </div>
+
+      <div class="chart-grid">
+        <article class="panel glass span-5">
+          <header><div><h3>Students by department</h3><p>Live cohort count</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-departments"></div>
+        </article>
+        <article class="panel glass span-7">
+          <header><div><h3>Average attendance by course</h3><p>Classes attended / total classes</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-attendance"></div>
+        </article>
+        <article class="panel glass span-5">
+          <header><div><h3>Marks distribution</h3><p>Internal + exam, assumed /100</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-marks_distribution"></div>
+        </article>
+        <article class="panel glass span-7">
+          <header><div><h3>Fee status by department</h3><p>Paid vs partial composition</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-fee_status"></div>
+        </article>
+        <article class="panel glass span-6">
+          <header><div><h3>Average marks by course</h3><p>Ranked course performance</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-course_marks"></div>
+        </article>
+        <article class="panel glass span-6">
+          <header><div><h3>Top outstanding balances</h3><p>Total fees − amount paid</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart" id="chart-outstanding"></div>
+        </article>
+        <article class="panel glass span-12">
+          <header><div><h3>Attendance vs total marks</h3><p>One point per student · coloured by department</p></div><span class="panel-tag">SQL</span></header>
+          <div class="chart tall" id="chart-scatter"></div>
+        </article>
+      </div>
+
+      <details class="audit glass">
+        <summary>
+          <span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg> View the SQL behind this dashboard</span>
+          <span class="audit-note">read-only · parameterised</span>
+        </summary>
+        <div class="audit-body" id="dashSql"></div>
+      </details>
+
+      <div class="definitions glass">
+        <div class="def-head">
+          <div><h3>Definitions &amp; assumptions</h3><p>Applied consistently in the dashboard, agent prompts and answers.</p></div>
+          <span class="panel-tag warm">single source of truth</span>
+        </div>
+        <div class="def-grid" id="definitions"></div>
+      </div>
+    </section>
+
+    <!-- ============================== WORKSPACE ============================== -->
+    <section class="page hidden" id="page-workspace">
+      <div class="workspace-head">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>Autonomous LangGraph</div>
+          <h1>Ask the campus</h1>
+          <p>Intent → schema → plan → SQL → guard → validate → repair → analyse → visualise → answer. Every stage streams into the activity panel.</p>
+        </div>
+        <div class="agent-pill" id="agentPill"><span class="pulse-dot"></span><div><strong>Agent ready</strong><small>groq</small></div></div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="chat-panel glass">
+          <h2 class="sr-only">Conversation</h2>
+          <div class="chat-scroll" id="chatScroll">
+            <div class="empty-chat" id="emptyChat">
+              <div class="empty-orb">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3 4 7v5c0 4.4 3.4 8.3 8 9 4.6-.7 8-4.6 8-9V7l-8-4Z" stroke="currentColor" stroke-width="1.4"/><path d="M8.5 12h7M12 8.5v7" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+              </div>
+              <h3>What should we investigate?</h3>
+              <p>The agent will not guess. Every answer is backed by executed SQL, the returned rows and a validation trace.</p>
+              <div class="chips" id="exampleChips"></div>
+            </div>
+            <div id="messages" class="messages"></div>
+          </div>
+          <div class="composer">
+            <form id="askForm" autocomplete="off">
+              <textarea id="askInput" rows="1" maxlength="4000" placeholder="Ask about students, attendance, marks, courses, faculty or fees…"></textarea>
+              <button class="send-btn" id="sendBtn" type="submit" aria-label="Send question">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 12 20 4l-3.5 16-5.2-6.1L4 12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m11.3 13.9 3.2-3.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+              </button>
+            </form>
+            <div class="composer-note"><span>Enter to send · Shift + Enter for a new line</span><span id="composerStatus">Read-only · LIMIT 500 · 8s timeout</span></div>
+          </div>
+          <div class="setup-overlay hidden" id="setupOverlay">
+            <div class="setup-card">
+              <div class="setup-icon">⚡</div>
+              <h3>Connect a reasoning model</h3>
+              <p id="setupReason">The dashboard is live. Add a Groq key to enable the autonomous query workspace.</p>
+              <pre><code>LLM_PROVIDER=groq
+GROQ_API_KEY=your_key_here
+GROQ_MODEL=openai/gpt-oss-120b</code></pre>
+              <p class="setup-note">Save <code>.env</code> in the project root, restart the server, then re-check. Keys are never displayed or logged.</p>
+              <button class="btn primary" id="recheckBtn" type="button">Re-check configuration</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="activity-panel glass">
+          <header>
+            <div><h3>Agent activity</h3><p id="activitySub">Waiting for a question</p></div>
+            <span class="activity-state idle" id="activityState">idle</span>
+          </header>
+          <div class="activity-list" id="activityList">
+            <div class="activity-idle">
+              <div class="orbit-loader"><span></span><span></span><span></span></div>
+              <p>Stages appear here live:<br/>understand · schema · plan · SQL · execute · validate · repair · analyse · respond</p>
+            </div>
+          </div>
+          <div class="activity-foot">
+            <div><span>Retries</span><strong id="retryCount">0 / 3</strong></div>
+            <div><span>Rows returned</span><strong id="rowCount">—</strong></div>
+            <div><span>Last duration</span><strong id="lastDuration">—</strong></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============================== HISTORY ============================== -->
+    <section class="page hidden" id="page-history">
+      <div class="workspace-head">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>Session memory</div>
+          <h1>Investigation history</h1>
+          <p>Every question from this browser session, with its SQL, rows, chart and agent trace. Re-open or re-run against live data.</p>
+        </div>
+        <button class="btn ghost danger" id="clearHistoryBtn" type="button">Clear history</button>
+      </div>
+      <div class="history-stats" id="historyStats"></div>
+      <div class="history-list" id="historyList"></div>
+    </section>
+
+    <footer class="footer">
+      <span>Built for YANTRIX 2026 · Alliance University</span>
+      <span>LangGraph · Three.js · ECharts · SQLite <code>mode=ro</code></span>
+    </footer>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="/static/vendor/echarts.min.js"></script>
+  <script type="importmap">
+    { "imports": { "three": "/static/vendor/three.module.js" } }
+  </script>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
