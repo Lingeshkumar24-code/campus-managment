@@ -244,63 +244,6 @@ def dashboard(
         raise HTTPException(status_code=500, detail=f"Dashboard query failed: {exc}") from exc
 
 
-@app.get("/api/records")
-def records() -> dict[str, Any]:
-    """Return read-only live campus records for the role-scoped Records workspace."""
-
-    db = get_database()
-    students_res = db.execute(
-        "SELECT student_id, full_name, department, semester, email, admission_year "
-        "FROM students ORDER BY student_id ASC",
-        max_rows=500,
-    )
-    courses_res = db.execute(
-        "SELECT course_id, course_name, faculty_name, department "
-        "FROM courses ORDER BY course_id ASC",
-        max_rows=100,
-    )
-    attendance_res = db.execute(
-        "SELECT a.attendance_id, a.student_id, s.full_name AS student_name, s.department, "
-        "a.course_id, c.course_name, a.classes_attended, a.total_classes, "
-        "ROUND(a.classes_attended * 100.0 / NULLIF(a.total_classes, 0), 1) AS attendance_pct "
-        "FROM attendance a "
-        "JOIN students s ON s.student_id = a.student_id "
-        "JOIN courses c ON c.course_id = a.course_id "
-        "ORDER BY a.attendance_id ASC",
-        max_rows=1000,
-    )
-    marks_res = db.execute(
-        "SELECT m.assessment_id, m.student_id, s.full_name AS student_name, s.department, "
-        "m.course_id, c.course_name, m.internal_marks, m.exam_marks, "
-        "ROUND(m.internal_marks + m.exam_marks, 1) AS total_marks, m.assignment_score "
-        "FROM assessments m "
-        "JOIN students s ON s.student_id = m.student_id "
-        "JOIN courses c ON c.course_id = m.course_id "
-        "ORDER BY m.assessment_id ASC",
-        max_rows=1000,
-    )
-    fees_res = db.execute(
-        "SELECT f.payment_id, f.student_id, s.full_name AS student_name, s.department, "
-        "f.total_fees, f.amount_paid, ROUND(f.total_fees - f.amount_paid, 2) AS balance, "
-        "f.due_date, f.payment_status "
-        "FROM fee_payments f "
-        "JOIN students s ON s.student_id = f.student_id "
-        "ORDER BY f.payment_id ASC",
-        max_rows=500,
-    )
-    for res in (students_res, courses_res, attendance_res, marks_res, fees_res):
-        if not res.ok:
-            raise HTTPException(status_code=500, detail=f"Records query failed: {res.error}")
-    return {
-        "read_only_db": True,
-        "students": dataframe_payload(students_res.df)["rows"],
-        "courses": dataframe_payload(courses_res.df)["rows"],
-        "attendance": dataframe_payload(attendance_res.df)["rows"],
-        "marks": dataframe_payload(marks_res.df)["rows"],
-        "fees": dataframe_payload(fees_res.df)["rows"],
-    }
-
-
 @app.post("/api/query")
 def query(payload: QueryRequest) -> dict[str, Any]:
     question = payload.question.strip()

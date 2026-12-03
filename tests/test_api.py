@@ -89,18 +89,6 @@ def test_dashboard_rejects_unknown_filters() -> None:
     assert client.get("/api/dashboard", params={"semester": "abc"}).status_code == 400
 
 
-def test_records_endpoint_is_read_only_and_complete() -> None:
-    response = client.get("/api/records")
-    assert response.status_code == 200
-    payload = response.json()
-    assert payload["read_only_db"] is True
-    assert len(payload["students"]) == 250
-    assert len(payload["courses"]) == 9
-    assert len(payload["attendance"]) == 750
-    assert len(payload["marks"]) == 750
-    assert len(payload["fees"]) == 250
-
-
 def test_query_request_validation() -> None:
     empty = client.post("/api/query", json={"question": "   "})
     assert empty.status_code == 400

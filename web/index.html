@@ -48,10 +48,6 @@
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
         <span>History</span><em>03</em>
       </a>
-      <a href="#records" class="nav-link" data-page="records">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="19" cy="18" r="2" stroke="currentColor" stroke-width="1.6"/></svg>
-        <span>Records</span><em>04</em>
-      </a>
     </nav>
 
     <div class="side-block">
@@ -107,11 +103,7 @@
         <strong id="pageName">3D Campus</strong>
       </div>
       <div class="top-actions">
-        <button type="button" class="role-badge-pill" id="topbarRoleBadge" data-open-settings="1" title="View role settings">Student · Read-Only</button>
         <span class="live-pill"><i></i> Live read-only SQL</span>
-        <button class="icon-btn" id="openSettingsBtn" data-open-settings="1" title="Account &amp; Role Settings" aria-label="Account &amp; Role Settings">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.72 0-1.25.4-1.51 1Z" stroke="currentColor" stroke-width="1.5"/></svg>
-        </button>
         <button class="icon-btn" id="refreshBtn" title="Refresh live data" aria-label="Refresh live data">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
@@ -539,52 +531,6 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
       <div class="history-list" id="historyList"></div>
     </section>
 
-    <!-- ============================== RECORDS (RBAC) ============================== -->
-    <section class="page hidden" id="page-records">
-      <div class="workspace-head">
-        <div>
-          <div class="eyebrow"><span class="eyebrow-line"></span>Role-Based Access Control</div>
-          <h1>Campus Records &amp; Attendance</h1>
-          <p>Live records loaded from <code>university_intelligence.db</code>. Actions adapt strictly to your signed-in role (<strong>Admin</strong>, <strong>Faculty</strong>, or <strong>Student</strong>).</p>
-        </div>
-        <div class="records-head-actions">
-          <button type="button" class="btn ghost" data-open-settings="1">Role Settings</button>
-          <button type="button" class="btn primary hidden" id="recordsPrimaryActionBtn">+ Add Record</button>
-        </div>
-      </div>
-
-      <div class="role-banner glass" id="recordsRoleBanner">
-        <div>
-          <strong id="recordsBannerTitle">Student Access · Read-Only</strong>
-          <p id="recordsBannerDesc">You can view students, attendance, marks, and fees. Sign in as Faculty or Admin to make authorized updates.</p>
-        </div>
-        <span class="status-chip" id="recordsOverlayNote">Primary SQLite: mode=ro</span>
-      </div>
-
-      <div class="records-toolbar glass">
-        <div class="records-tabs" role="tablist">
-          <button type="button" class="records-tab active" data-rec-tab="students">Students</button>
-          <button type="button" class="records-tab" data-rec-tab="attendance">Attendance</button>
-          <button type="button" class="records-tab" data-rec-tab="marks">Marks</button>
-          <button type="button" class="records-tab" data-rec-tab="fees">Fees</button>
-        </div>
-        <div class="records-filters">
-          <input type="search" id="recordsSearch" placeholder="Search by ID, student name, course…" />
-          <select id="recordsDeptFilter">
-            <option value="All">All Departments</option>
-          </select>
-        </div>
-      </div>
-
-      <div class="records-panel glass">
-        <div class="records-meta-bar">
-          <span id="recordsCountLabel">Loading records…</span>
-          <button type="button" class="link-btn hidden" id="resetOverlayBtn">Reset Workspace Edits</button>
-        </div>
-        <div class="table-wrap records-table-wrap" id="recordsTableWrap"></div>
-      </div>
-    </section>
-
     <footer class="footer">
       <span>Built for YANTRIX 2026 · Alliance University</span>
       <span>LangGraph · Three.js · ECharts · SQLite <code>mode=ro</code></span>
@@ -606,8 +552,8 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
           </svg>
         </span>
         <div>
-          <h2 id="authModalTitle">Welcome to YANTRIX</h2>
-          <p>Alliance University Intelligence Portal</p>
+          <h2 id="authModalTitle">Welcome Back</h2>
+          <p>Alliance University · Campus Management</p>
         </div>
       </div>
 
@@ -636,17 +582,10 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
             <input type="checkbox" id="signinRemember" checked />
             <span>Keep me signed in</span>
           </label>
-        </div>
-        <div class="demo-role-strip">
-          <span class="demo-strip-label">Quick Demo Sign-In by Role:</span>
-          <div class="demo-role-btns">
-            <button type="button" class="btn ghost btn-sm" data-demo-role="Admin">Admin</button>
-            <button type="button" class="btn ghost btn-sm" data-demo-role="Faculty">Faculty</button>
-            <button type="button" class="btn ghost btn-sm" data-demo-role="Student">Student</button>
-          </div>
+          <button type="button" class="link-btn" id="demoFillBtn">Try Demo Account</button>
         </div>
         <button type="submit" class="btn primary btn-block">Sign In to Campus</button>
-        <p class="auth-switch-note">New to YANTRIX? <button type="button" class="link-btn" data-auth-tab="signup">Create an account</button></p>
+        <p class="auth-switch-note">New here? <button type="button" class="link-btn" data-auth-tab="signup">Create an account</button></p>
       </form>
 
       <!-- Create Account Form -->
@@ -659,28 +598,15 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
           <span>University Email</span>
           <input type="email" id="signupEmail" required placeholder="priya.nair@alliance.edu.in" autocomplete="email" />
         </label>
-        <div class="field-grid">
-          <label class="field">
-            <span>Role</span>
-            <select id="signupRole">
-              <option value="Admin">Admin (Full Read / Write / Delete)</option>
-              <option value="Faculty" selected>Faculty (Add Attendance &amp; Marks)</option>
-              <option value="Student">Student (Read-Only)</option>
-            </select>
-          </label>
-          <label class="field">
-            <span>Department</span>
-            <select id="signupDept">
-              <option value="BCA">BCA</option>
-              <option value="BSc Data Science">BSc Data Science</option>
-              <option value="MCA">MCA</option>
-              <option value="Administration">Administration</option>
-            </select>
-          </label>
-        </div>
-        <div class="auth-role-note" id="authRoleNote">
-          <strong>Faculty Permissions:</strong> Can view all records and add/update Attendance &amp; Marks. Cannot add or delete students.
-        </div>
+        <label class="field">
+          <span>Department</span>
+          <select id="signupDept">
+            <option value="BCA">BCA</option>
+            <option value="BSc Data Science">BSc Data Science</option>
+            <option value="MCA">MCA</option>
+            <option value="Administration">Administration</option>
+          </select>
+        </label>
         <label class="field">
           <span>Password</span>
           <div class="pass-wrap">
@@ -695,70 +621,6 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
         <button type="submit" class="btn primary btn-block">Create Account &amp; Continue</button>
         <p class="auth-switch-note">Already have an account? <button type="button" class="link-btn" data-auth-tab="signin">Sign in here</button></p>
       </form>
-    </div>
-  </div>
-
-  <!-- ============================== ROLE SETTINGS MODAL ============================== -->
-  <div class="auth-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="auth-dialog settings-dialog glass">
-      <button type="button" class="auth-close" id="settingsCloseBtn" aria-label="Close settings">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-      <div class="auth-header">
-        <span class="brand-mark">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.7"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
-        </span>
-        <div>
-          <h2 id="settingsModalTitle">Account &amp; Role Settings</h2>
-          <p id="settingsUserSubtitle">Manage access role and workspace permissions</p>
-        </div>
-      </div>
-
-      <div class="settings-matrix">
-        <div class="matrix-row head">
-          <span>Role</span><span>Students</span><span>Attendance &amp; Marks</span><span>Delete</span>
-        </div>
-        <div class="matrix-row" data-matrix-role="Admin">
-          <strong>Admin</strong><span>Read · Add · Edit · Delete</span><span>Add · Edit · Delete</span><span>Allowed</span>
-        </div>
-        <div class="matrix-row" data-matrix-role="Faculty">
-          <strong>Faculty</strong><span>Read Only (No Add/Remove)</span><span>Add &amp; Update Only</span><span>Blocked</span>
-        </div>
-        <div class="matrix-row" data-matrix-role="Student">
-          <strong>Student</strong><span>Read Only</span><span>Read Only</span><span>Blocked</span>
-        </div>
-      </div>
-
-      <div class="settings-switch">
-        <span class="demo-strip-label">Switch Active Role Account:</span>
-        <div class="demo-role-btns">
-          <button type="button" class="btn ghost btn-sm" data-demo-role="Admin">Switch to Admin</button>
-          <button type="button" class="btn ghost btn-sm" data-demo-role="Faculty">Switch to Faculty</button>
-          <button type="button" class="btn ghost btn-sm" data-demo-role="Student">Switch to Student</button>
-        </div>
-      </div>
-
-      <div class="settings-footer-actions">
-        <button type="button" class="btn ghost btn-sm" id="settingsResetBtn">Reset Workspace Edits</button>
-        <button type="button" class="btn ghost danger btn-sm hidden" id="settingsSignoutBtn" data-signout="1">Sign Out</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ============================== RECORD EDITOR MODAL ============================== -->
-  <div class="auth-backdrop hidden" id="recordEditModal" role="dialog" aria-modal="true" aria-labelledby="recordEditTitle">
-    <div class="auth-dialog glass">
-      <button type="button" class="auth-close" id="recordEditCloseBtn" aria-label="Close record editor">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-      </button>
-      <div class="auth-header">
-        <div>
-          <h2 id="recordEditTitle">Edit Record</h2>
-          <p id="recordEditSub">Role-verified workspace update</p>
-        </div>
-      </div>
-      <div class="auth-error hidden" id="recordEditError" role="alert"></div>
-      <form id="recordEditForm" class="auth-form" novalidate></form>
     </div>
   </div>
 
