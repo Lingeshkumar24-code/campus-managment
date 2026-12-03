@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>YANTRIX · Autonomous University Intelligence</title>
-  <meta name="description" content="Live, read-only university intelligence with a LangGraph agent and a 3D digital campus." />
+  <title>YANTRIX · Alliance University Autonomous Intelligence</title>
+  <meta name="description" content="Photorealistic 3D digital twin of Alliance University paired with a live, read-only LangGraph university intelligence platform." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%236c7cff'/%3E%3Cpath d='M18 22l14-7 14 7-14 7-14-7zm0 10l14 7 14-7v10l-14 7-14-7V32z' fill='white'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body>
+<body class="is-landing">
   <div class="backdrop" aria-hidden="true">
     <div class="orb orb-a"></div>
     <div class="orb orb-b"></div>
@@ -16,8 +16,9 @@
     <div class="grid-plane"></div>
   </div>
 
+  <!-- ============================== SIDEBAR (APP SHELL) ============================== -->
   <aside class="sidebar">
-    <a class="brand" href="#dashboard">
+    <a class="brand" href="#landing" data-page="landing">
       <span class="brand-mark">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
@@ -31,6 +32,10 @@
     </a>
 
     <nav class="nav" aria-label="Primary">
+      <a href="#landing" class="nav-link active" data-page="landing">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9.5Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+        <span>3D Campus</span><em>00</em>
+      </a>
       <a href="#dashboard" class="nav-link" data-page="dashboard">
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="3" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="3" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/><rect x="14" y="14" width="7" height="7" rx="2" stroke="currentColor" stroke-width="1.6"/></svg>
         <span>Dashboard</span><em>01</em>
@@ -73,6 +78,17 @@
       </ul>
     </div>
 
+    <div class="side-block side-account" id="sideAccount">
+      <div class="side-label">Account</div>
+      <div class="side-account-body" id="sideAccountBody">
+        <div class="side-account-guest">
+          <strong>Guest Explorer</strong>
+          <small>Sign in for personalized workspace</small>
+        </div>
+        <button type="button" class="btn ghost btn-sm" data-open-auth="signin">Sign In</button>
+      </div>
+    </div>
+
     <div class="side-foot">
       <span class="live-dot"></span>
       <span>Live data · session-only history</span>
@@ -84,7 +100,7 @@
       <div class="crumbs">
         <span>Alliance University</span>
         <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m9 6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-        <strong id="pageName">Dashboard</strong>
+        <strong id="pageName">3D Campus</strong>
       </div>
       <div class="top-actions">
         <span class="live-pill"><i></i> Live read-only SQL</span>
@@ -94,48 +110,271 @@
       </div>
     </header>
 
-    <!-- ============================== DASHBOARD ============================== -->
-    <section class="page" id="page-dashboard">
-      <div class="hero glass" id="hero">
-        <div class="hero-canvas-wrap">
-          <canvas id="campusCanvas" aria-label="Interactive 3D model of the Alliance University campus"></canvas>
-          <div class="hero-vignette"></div>
+    <!-- ============================== LANDING PAGE ============================== -->
+    <section class="page" id="page-landing">
+      <header class="landing-nav">
+        <a class="brand" href="#landing" data-page="landing">
+          <span class="brand-mark">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M3 12.5 12 17l9-4.5M3 16.5 12 21l9-4.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".65"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <strong>YANTRIX</strong>
+            <small>Alliance University</small>
+          </span>
+        </a>
+
+        <nav class="landing-links" aria-label="Landing sections">
+          <a href="#landing-why">Why It Helps</a>
+          <a href="#landing-campus">3D Campus</a>
+          <a href="#landing-how">How It Works</a>
+          <a href="#landing-metrics">Live Metrics</a>
+        </nav>
+
+        <div class="landing-nav-actions" id="landingAuthActions">
+          <a class="btn ghost" href="#dashboard" data-page="dashboard">Dashboard</a>
+          <button type="button" class="btn ghost" data-open-auth="signin">Sign In</button>
+          <button type="button" class="btn primary" data-open-auth="signup">
+            Create Account
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
         </div>
-        <div class="hero-copy">
-          <div class="eyebrow"><span class="eyebrow-line"></span>YANTRIX 2026 · Alliance University</div>
-          <h1>Autonomous<br/><span class="grad-text">University Intelligence</span></h1>
-          <p>Ask a question in plain English. A LangGraph agent inspects the live schema, plans, writes guarded SQL, self-corrects, analyses the rows and answers with the exact query behind it.</p>
-          <div class="hero-actions">
-            <a class="btn primary" href="#workspace">
-              Ask the campus
+      </header>
+
+      <div class="landing-hero">
+        <div class="landing-hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span>Alliance University · Smart Campus Portal</div>
+          <h1>Instant Campus Answers.<br/><span class="grad-text">Zero Spreadsheets.</span></h1>
+          <p class="landing-lead">
+            Track attendance, academic marks, and fee status across Alliance University in plain English. No coding, no waiting on manual reports—every answer comes directly from verified university records.
+          </p>
+
+          <div class="hero-quick-points">
+            <span><i class="dot teal"></i>Spot at-risk students early</span>
+            <span><i class="dot indigo"></i>Ask questions in normal English</span>
+            <span><i class="dot amber"></i>100% read-only &amp; safe</span>
+          </div>
+
+          <div class="hero-actions" id="heroAuthCtas">
+            <button type="button" class="btn primary btn-lg" data-open-auth="signup">
+              Create Free Account
               <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </a>
-            <button class="btn ghost" id="tourBtn" type="button">
-              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-              <span id="tourLabel">Pause 3D</span>
             </button>
+            <button type="button" class="btn ghost btn-lg" data-open-auth="signin">
+              Sign In
+            </button>
+            <a class="btn ghost btn-lg" href="#dashboard" data-page="dashboard">
+              Preview Dashboard
+            </a>
           </div>
-          <div class="hero-badges">
-            <span class="chip"><i class="dot teal"></i>Live SQL</span>
-            <span class="chip"><i class="dot indigo"></i>Read-only</span>
-            <span class="chip"><i class="dot amber"></i>Auditable</span>
+
+          <div class="landing-telemetry glass-inner">
+            <div class="telemetry-item">
+              <span id="heroStudents">—</span>
+              <small>Active Students</small>
+            </div>
+            <div class="telemetry-item">
+              <span id="heroAttendance">—</span>
+              <small>Avg Attendance</small>
+            </div>
+            <div class="telemetry-item">
+              <span id="heroAtRisk">—</span>
+              <small>At-Risk Cohort</small>
+            </div>
+            <div class="telemetry-item">
+              <span class="teal-text">Read-Only</span>
+              <small>Safe Records</small>
+            </div>
           </div>
         </div>
-        <div class="hero-stats glass-inner">
-          <div class="hero-stat">
-            <span id="heroStudents">—</span>
-            <small>students</small>
+
+        <div class="landing-hero-stage glass" id="hero">
+          <canvas id="campusCanvas" aria-label="Realistic interactive 3D architectural model of Alliance University Central Block"></canvas>
+
+          <div class="stage-top-bar">
+            <div class="stage-badge">
+              <span class="live-dot"></span>
+              <span>Alliance University · Central Block 3D</span>
+            </div>
+
+            <div class="mood-switch" role="group" aria-label="Lighting atmosphere">
+              <button type="button" class="mood-btn active" data-mood="day">Daylight</button>
+              <button type="button" class="mood-btn" data-mood="mist">Morning Mist</button>
+              <button type="button" class="mood-btn" data-mood="night">Night Twin</button>
+            </div>
           </div>
-          <div class="hero-stat">
-            <span id="heroAttendance">—</span>
-            <small>avg attendance</small>
-          </div>
-          <div class="hero-stat">
-            <span id="heroAtRisk">—</span>
-            <small>at risk</small>
+
+          <div class="stage-bottom-bar">
+            <div class="preset-dock" role="group" aria-label="Camera angles">
+              <button type="button" class="preset-btn active" data-preset="aerial">Aerial Hero</button>
+              <button type="button" class="preset-btn" data-preset="front">Front Elevation</button>
+              <button type="button" class="preset-btn" data-preset="portico">Grand Portico</button>
+              <button type="button" class="preset-btn" data-preset="courtyard">Courtyards</button>
+            </div>
+
+            <div class="stage-right-controls">
+              <span class="stage-hint"><span class="mouse"></span>Drag to orbit · Scroll to zoom</span>
+              <button class="btn ghost btn-sm" id="tourBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                <span id="tourLabel">Pause 3D</span>
+              </button>
+            </div>
           </div>
         </div>
-        <div class="hero-hint"><span class="mouse"></span>Drag the campus to orbit</div>
+      </div>
+
+      <!-- Why Required & Why Helpful -->
+      <section class="landing-section" id="landing-why">
+        <div class="landing-section-head">
+          <div class="eyebrow"><span class="eyebrow-line"></span>Why This Application Exists</div>
+          <h2>Built to replace slow manual reports with instant clarity</h2>
+          <p>Faculty, academic advisors, and campus leaders need fast, reliable answers without digging through raw spreadsheets.</p>
+        </div>
+
+        <div class="why-grid">
+          <article class="why-card glass problem">
+            <div class="why-pill warn">Why It's Required</div>
+            <h3>University data is often fragmented and slow to query</h3>
+            <ul class="why-list">
+              <li>
+                <strong>Disconnected Tables</strong>
+                <span>Student profiles, daily attendance, exam marks, and fee records live separately—making cross-checks tedious.</span>
+              </li>
+              <li>
+                <strong>Reporting Bottlenecks</strong>
+                <span>Advisors wait days for IT reports or spend hours merging CSV exports just to find who needs support.</span>
+              </li>
+              <li>
+                <strong>No Room for Guesswork</strong>
+                <span>Standard AI chatbots can invent numbers. Academic decisions require exact, verifiable figures.</span>
+              </li>
+            </ul>
+          </article>
+
+          <article class="why-card glass benefit">
+            <div class="why-pill ok">Why It's Helpful</div>
+            <h3>Plain-English answers backed by live university records</h3>
+            <ul class="why-list">
+              <li>
+                <strong>Ask Naturally, Get Charts Instantly</strong>
+                <span>Type questions like <em>"Which MCA students are below 75% attendance?"</em> and get a visual table &amp; chart in seconds.</span>
+              </li>
+              <li>
+                <strong>Proactive Student Support</strong>
+                <span>Automatically surfaces students facing combined attendance, academic, or fee hurdles so mentors can step in early.</span>
+              </li>
+              <li>
+                <strong>Safe by Design</strong>
+                <span>Strictly read-only access guarantees campus records can never be modified, while showing the exact query behind every answer.</span>
+              </li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- Architectural Tour Hotspots -->
+      <section class="landing-section" id="landing-campus">
+        <div class="landing-section-head">
+          <div class="eyebrow"><span class="eyebrow-line"></span>Interactive 3D Campus Twin</div>
+          <h2>Explore the Alliance University Central Block</h2>
+          <p>Click any architectural highlight below to glide the 3D camera directly to that part of the campus.</p>
+        </div>
+
+        <div class="arch-grid">
+          <button type="button" class="arch-card glass" data-fly="aerial">
+            <span class="arch-num">01</span>
+            <h3>Ribbed Dome &amp; Cupola</h3>
+            <p>16-window classical drum supporting a 16-ribbed dome and open-colonnade lantern cupola.</p>
+            <span class="arch-cta">Fly to view →</span>
+          </button>
+          <button type="button" class="arch-card glass" data-fly="portico">
+            <span class="arch-num">02</span>
+            <h3>6-Column Grand Portico</h3>
+            <p>Monumental granite steps rising to six Tuscan columns and grand crimson entrance doors.</p>
+            <span class="arch-cta">Fly to view →</span>
+          </button>
+          <button type="button" class="arch-card glass" data-fly="front">
+            <span class="arch-num">03</span>
+            <h3>Arcaded Wings &amp; Cupolas</h3>
+            <p>Two-story verandas with wrought-iron railings linking arched end pavilions and twin cupolas.</p>
+            <span class="arch-cta">Fly to view →</span>
+          </button>
+          <button type="button" class="arch-card glass" data-fly="courtyard">
+            <span class="arch-num">04</span>
+            <h3>Terracotta Roofs &amp; Courtyards</h3>
+            <p>Corrugated clay-tile gables framing twin inner green courtyards amidst lush campus trees.</p>
+            <span class="arch-cta">Fly to view →</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Simple 3-Step How It Works + Quick Questions -->
+      <section class="landing-section" id="landing-how">
+        <div class="landing-section-head">
+          <div class="eyebrow"><span class="eyebrow-line"></span>Simple &amp; User-Friendly</div>
+          <h2>From question to insight in three simple steps</h2>
+          <p>Designed for anyone on campus—no technical background required.</p>
+        </div>
+
+        <div class="steps-3-grid">
+          <div class="step-3-card glass">
+            <span class="step-3-num">1</span>
+            <h3>Sign In or Create Account</h3>
+            <p>Create your faculty, advisor, or coordinator account in seconds—or sign in with one click using our demo profile.</p>
+          </div>
+          <div class="step-3-card glass">
+            <span class="step-3-num">2</span>
+            <h3>Explore Live Dashboards or Ask</h3>
+            <p>Filter 7 live campus charts by department and semester, or ask any question in plain English inside Ask Campus.</p>
+          </div>
+          <div class="step-3-card glass">
+            <span class="step-3-num">3</span>
+            <h3>Verify &amp; Export</h3>
+            <p>Inspect the auto-generated chart, review the transparent SQL query behind it, and export clean CSV reports.</p>
+          </div>
+        </div>
+
+        <div class="landing-try glass">
+          <div>
+            <h3>Try a sample question right now</h3>
+            <p>Click any prompt to jump straight into Ask Campus and see live results.</p>
+          </div>
+          <div class="landing-try-chips" id="landingExampleChips"></div>
+        </div>
+      </section>
+
+      <!-- Live University Metrics Preview -->
+      <section class="landing-section" id="landing-metrics">
+        <div class="landing-section-head row">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-line"></span>Live Campus Snapshot</div>
+            <h2>Real-time university numbers at a glance</h2>
+            <p>Updated directly from the live read-only database. Open the full dashboard to filter by department and semester.</p>
+          </div>
+          <a class="btn primary" href="#dashboard" data-page="dashboard">Open Full Dashboard →</a>
+        </div>
+
+        <div class="kpi-grid" id="landingKpis">
+          <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+          <div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div><div class="kpi skeleton"></div>
+        </div>
+      </section>
+    </section>
+
+    <!-- ============================== DASHBOARD ============================== -->
+    <section class="page hidden" id="page-dashboard">
+      <div class="dash-banner glass">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-line"></span>YANTRIX 2026 · Executive Analytics</div>
+          <h1>Alliance University <span class="grad-text">Live Dashboard</span></h1>
+          <p>Seven live ECharts panels and cohort KPIs powered directly by audited read-only SQLite queries.</p>
+        </div>
+        <div class="dash-banner-actions">
+          <a class="btn ghost" href="#landing" data-page="landing">View 3D Campus</a>
+          <a class="btn primary" href="#workspace" data-page="workspace">Ask Campus AI →</a>
+        </div>
       </div>
 
       <div class="section-row">
@@ -297,6 +536,105 @@ GROQ_MODEL=openai/gpt-oss-120b</code></pre>
       <span>LangGraph · Three.js · ECharts · SQLite <code>mode=ro</code></span>
     </footer>
   </main>
+
+  <!-- ============================== AUTH MODAL ============================== -->
+  <div class="auth-backdrop hidden" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="auth-dialog glass">
+      <button type="button" class="auth-close" id="authCloseBtn" aria-label="Close sign in dialog">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+
+      <div class="auth-header">
+        <span class="brand-mark">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M3 8.5 12 4l9 4.5-9 4.5-9-4.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M3 12.5 12 17l9-4.5M3 16.5 12 21l9-4.5" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" opacity=".65"/>
+          </svg>
+        </span>
+        <div>
+          <h2 id="authModalTitle">Welcome to YANTRIX</h2>
+          <p>Alliance University Intelligence Portal</p>
+        </div>
+      </div>
+
+      <div class="auth-tabs" role="tablist">
+        <button type="button" class="auth-tab active" data-auth-tab="signin" role="tab" aria-selected="true">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="signup" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <div class="auth-error hidden" id="authError" role="alert"></div>
+
+      <!-- Sign In Form -->
+      <form id="signinForm" class="auth-form" autocomplete="on" novalidate>
+        <label class="field">
+          <span>University Email</span>
+          <input type="email" id="signinEmail" required placeholder="name@alliance.edu.in" autocomplete="email" />
+        </label>
+        <label class="field">
+          <span>Password</span>
+          <div class="pass-wrap">
+            <input type="password" id="signinPassword" required placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="pass-toggle" data-toggle-pass="signinPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <div class="auth-row">
+          <label class="check-label">
+            <input type="checkbox" id="signinRemember" checked />
+            <span>Keep me signed in</span>
+          </label>
+          <button type="button" class="link-btn" id="demoFillBtn">Try Demo Faculty</button>
+        </div>
+        <button type="submit" class="btn primary btn-block">Sign In to Campus</button>
+        <p class="auth-switch-note">New to YANTRIX? <button type="button" class="link-btn" data-auth-tab="signup">Create an account</button></p>
+      </form>
+
+      <!-- Create Account Form -->
+      <form id="signupForm" class="auth-form hidden" autocomplete="on" novalidate>
+        <label class="field">
+          <span>Full Name</span>
+          <input type="text" id="signupName" required minlength="2" placeholder="Dr. Priya Nair" autocomplete="name" />
+        </label>
+        <label class="field">
+          <span>University Email</span>
+          <input type="email" id="signupEmail" required placeholder="priya.nair@alliance.edu.in" autocomplete="email" />
+        </label>
+        <div class="field-grid">
+          <label class="field">
+            <span>Role</span>
+            <select id="signupRole">
+              <option value="Faculty">Faculty</option>
+              <option value="Academic Advisor">Academic Advisor</option>
+              <option value="Department Head">Department Head</option>
+              <option value="Administrator">Administrator</option>
+              <option value="Student Coordinator">Student Coordinator</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Department</span>
+            <select id="signupDept">
+              <option value="BCA">BCA</option>
+              <option value="BSc Data Science">BSc Data Science</option>
+              <option value="MCA">MCA</option>
+              <option value="Administration">Administration</option>
+            </select>
+          </label>
+        </div>
+        <label class="field">
+          <span>Password</span>
+          <div class="pass-wrap">
+            <input type="password" id="signupPassword" required minlength="6" placeholder="Minimum 6 characters" autocomplete="new-password" />
+            <button type="button" class="pass-toggle" data-toggle-pass="signupPassword" aria-label="Show password">Show</button>
+          </div>
+        </label>
+        <label class="field">
+          <span>Confirm Password</span>
+          <input type="password" id="signupConfirm" required minlength="6" placeholder="Re-enter password" autocomplete="new-password" />
+        </label>
+        <button type="submit" class="btn primary btn-block">Create Account &amp; Continue</button>
+        <p class="auth-switch-note">Already have an account? <button type="button" class="link-btn" data-auth-tab="signin">Sign in here</button></p>
+      </form>
+    </div>
+  </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 

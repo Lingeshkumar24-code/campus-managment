@@ -7,8 +7,8 @@ import { initCampus } from "./campus3d.js";
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
-const PALETTE = ["#7c8cff", "#2dd4bf", "#fbbf24", "#fb7185", "#a78bfa", "#38bdf8", "#34d399", "#f97316"];
-const STATUS_COLORS = { Paid: "#34d399", Partial: "#fbbf24", Overdue: "#fb7185", Pending: "#38bdf8" };
+const PALETTE = ["#2563eb", "#0d9488", "#ea580c", "#7c3aed", "#e11d48", "#059669", "#d97706", "#0284c7", "#db2777", "#4f46e5"];
+const STATUS_COLORS = { Paid: "#16a34a", Partial: "#f59e0b", Overdue: "#e11d48", Pending: "#0284c7" };
 const EXAMPLES = [
   "How many students are in each department?",
   "Which students have attendance below 75% in any course?",
@@ -21,9 +21,10 @@ const EXAMPLES = [
 const state = {
   status: null,
   dashboard: null,
-  page: "dashboard",
+  page: "landing",
   dept: "All",
   sem: "All",
+  user: null,
   messages: [],
   history: loadStoredHistory(),
   streaming: false,
@@ -223,16 +224,16 @@ function chartBase() {
   return {
     backgroundColor: "transparent",
     animationDuration: 650,
-    textStyle: { fontFamily: "Inter, Segoe UI, sans-serif", color: "#cbd5e1" },
+    textStyle: { fontFamily: "Inter, Segoe UI, sans-serif", color: "#26282d" },
     tooltip: {
       trigger: "axis",
-      backgroundColor: "rgba(8, 13, 31, 0.96)",
-      borderColor: "rgba(148, 163, 184, 0.22)",
+      backgroundColor: "rgba(17, 18, 20, 0.96)",
+      borderColor: "rgba(17, 18, 20, 0.2)",
       borderWidth: 1,
       padding: [8, 10],
-      textStyle: { color: "#e9eefb", fontSize: 10.5 },
-      extraCssText: "backdrop-filter: blur(10px); border-radius: 10px; box-shadow: 0 18px 40px -24px #000;",
-      axisPointer: { type: "shadow", shadowStyle: { color: "rgba(124, 140, 255, 0.06)" } },
+      textStyle: { color: "#ffffff", fontSize: 10.5 },
+      extraCssText: "backdrop-filter: blur(10px); border-radius: 10px; box-shadow: 0 18px 40px -24px rgba(17,18,20,0.45);",
+      axisPointer: { type: "shadow", shadowStyle: { color: "rgba(17, 18, 20, 0.05)" } },
     },
     grid: { left: 8, right: 18, top: 30, bottom: 6, containLabel: true },
     legend: {
@@ -241,7 +242,7 @@ function chartBase() {
       itemWidth: 8,
       itemHeight: 8,
       itemGap: 10,
-      textStyle: { color: "#94a3bd", fontSize: 9 },
+      textStyle: { color: "#525660", fontSize: 9 },
       icon: "circle",
     },
   };
@@ -252,9 +253,9 @@ function categoryAxis(data, inverse = false) {
     type: "category",
     data,
     inverse,
-    axisLine: { lineStyle: { color: "rgba(148,163,184,0.16)" } },
+    axisLine: { lineStyle: { color: "rgba(17,18,20,0.16)" } },
     axisTick: { show: false },
-    axisLabel: { color: "#8492aa", fontSize: 9.5, margin: 9, hideOverlap: true },
+    axisLabel: { color: "#525660", fontSize: 9.5, margin: 9, hideOverlap: true },
   };
 }
 
@@ -262,11 +263,11 @@ function valueAxis(unit = "", formatter = null) {
   return {
     type: "value",
     name: unit,
-    nameTextStyle: { color: "#64748b", fontSize: 9, padding: [0, 0, 0, 2] },
+    nameTextStyle: { color: "#525660", fontSize: 9, padding: [0, 0, 0, 2] },
     axisLine: { show: false },
     axisTick: { show: false },
-    axisLabel: { color: "#8492aa", fontSize: 9.5, formatter: formatter || "{value}" },
-    splitLine: { lineStyle: { color: "rgba(148,163,184,0.08)", type: "dashed" } },
+    axisLabel: { color: "#525660", fontSize: 9.5, formatter: formatter || "{value}" },
+    splitLine: { lineStyle: { color: "rgba(17,18,20,0.08)", type: "dashed" } },
   };
 }
 
@@ -330,10 +331,12 @@ function dashboardOption(key, data) {
       series: [
         {
           type: "bar",
-          data: data.values,
+          data: (data.values || []).map((val, idx) => ({
+            value: val,
+            itemStyle: { color: verticalGradient(PALETTE[idx % PALETTE.length]), borderRadius: [5, 5, 0, 0] },
+          })),
           barWidth: "46%",
-          itemStyle: { color: verticalGradient(PALETTE[0]), borderRadius: [5, 5, 0, 0] },
-          label: { show: true, position: "top", color: "#aab7cc", fontSize: 9 },
+          label: { show: true, position: "top", color: "#111214", fontSize: 9.5, fontWeight: 600 },
         },
       ],
     };
@@ -350,13 +353,13 @@ function dashboardOption(key, data) {
           type: "bar",
           data: data.values,
           barWidth: "52%",
-          itemStyle: { color: horizontalGradient(PALETTE[1]), borderRadius: [0, 5, 5, 0] },
-          label: { show: true, position: "right", color: "#aab7cc", fontSize: 9, formatter: "{c}%" },
+          itemStyle: { color: horizontalGradient("#0d9488"), borderRadius: [0, 5, 5, 0] },
+          label: { show: true, position: "right", color: "#111214", fontSize: 9, formatter: "{c}%" },
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: "#fbbf24", type: "dashed", width: 1 },
-            label: { formatter: "75% threshold", color: "#fbbf24", fontSize: 8.5, position: "insideEndTop" },
+            lineStyle: { color: "#e11d48", type: "dashed", width: 1.2 },
+            label: { formatter: "75% threshold", color: "#e11d48", fontSize: 8.5, position: "insideEndTop" },
             data: [{ xAxis: 75 }],
           },
         },
@@ -375,7 +378,7 @@ function dashboardOption(key, data) {
           type: "text",
           right: 12,
           top: 4,
-          style: { text: `mean ${data.mean}`, fill: "#fbbf24", font: "9px Inter, sans-serif" },
+          style: { text: `mean ${data.mean}`, fill: "#d97706", font: "600 9.5px Inter, sans-serif" },
         },
       ],
       series: [
@@ -383,7 +386,7 @@ function dashboardOption(key, data) {
           type: "bar",
           data: data.values,
           barWidth: "72%",
-          itemStyle: { color: verticalGradient(PALETTE[4]), borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: verticalGradient("#7c3aed"), borderRadius: [4, 4, 0, 0] },
         },
       ],
     };
@@ -420,13 +423,13 @@ function dashboardOption(key, data) {
           type: "bar",
           data: data.values,
           barWidth: "52%",
-          itemStyle: { color: horizontalGradient(PALETTE[5]), borderRadius: [0, 5, 5, 0] },
-          label: { show: true, position: "right", color: "#aab7cc", fontSize: 9 },
+          itemStyle: { color: horizontalGradient("#2563eb"), borderRadius: [0, 5, 5, 0] },
+          label: { show: true, position: "right", color: "#111214", fontSize: 9 },
           markLine: {
             silent: true,
             symbol: "none",
-            lineStyle: { color: "#fb7185", type: "dashed", width: 1 },
-            label: { formatter: "pass 40", color: "#fb7185", fontSize: 8.5, position: "insideEndTop" },
+            lineStyle: { color: "#e11d48", type: "dashed", width: 1.2 },
+            label: { formatter: "pass 40", color: "#e11d48", fontSize: 8.5, position: "insideEndTop" },
             data: [{ xAxis: 40 }],
           },
         },
@@ -454,11 +457,11 @@ function dashboardOption(key, data) {
           type: "bar",
           data: data.values,
           barWidth: "52%",
-          itemStyle: { color: horizontalGradient(PALETTE[2]), borderRadius: [0, 5, 5, 0] },
+          itemStyle: { color: horizontalGradient("#ea580c"), borderRadius: [0, 5, 5, 0] },
           label: {
             show: true,
             position: "right",
-            color: "#aab7cc",
+            color: "#111214",
             fontSize: 8.5,
             formatter: (params) => `₹${Math.round(params.value / 1000)}k`,
           },
@@ -525,14 +528,18 @@ function resultOption(spec, rows) {
     const horizontal = spec.orientation === "h";
     const series = {
       type: type === "line" ? "line" : "bar",
-      data: values,
+      data: type === "line"
+        ? values
+        : values.map((val, idx) => ({
+            value: val,
+            itemStyle: {
+              color: horizontal ? horizontalGradient(PALETTE[idx % PALETTE.length]) : verticalGradient(PALETTE[idx % PALETTE.length]),
+              borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0],
+            },
+          })),
       smooth: type === "line",
       symbolSize: 5,
       barWidth: "50%",
-      itemStyle: {
-        color: horizontal ? horizontalGradient(PALETTE[0]) : verticalGradient(PALETTE[0]),
-        borderRadius: horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0],
-      },
       lineStyle: { width: 2, color: PALETTE[0] },
       areaStyle: type === "line" ? { color: hexAlpha(PALETTE[0], 0.12) } : undefined,
     };
@@ -560,10 +567,12 @@ function resultOption(spec, rows) {
       series: [
         {
           type: "bar",
-          data: entries.map(([, value]) => value),
+          data: entries.map(([, value], idx) => ({
+            value,
+            itemStyle: { color: horizontalGradient(PALETTE[idx % PALETTE.length]), borderRadius: [0, 4, 4, 0] },
+          })),
           barWidth: "52%",
-          itemStyle: { color: horizontalGradient(PALETTE[1]), borderRadius: [0, 4, 4, 0] },
-          label: { show: true, position: "right", color: "#aab7cc", fontSize: 9 },
+          label: { show: true, position: "right", color: "#111214", fontSize: 9 },
         },
       ],
     };
@@ -595,7 +604,7 @@ function resultOption(spec, rows) {
           type: "bar",
           data: counts,
           barWidth: "76%",
-          itemStyle: { color: verticalGradient(PALETTE[4]), borderRadius: [4, 4, 0, 0] },
+          itemStyle: { color: verticalGradient("#7c3aed"), borderRadius: [4, 4, 0, 0] },
         },
       ],
     };
@@ -649,8 +658,8 @@ function resultOption(spec, rows) {
           radius: ["48%", "72%"],
           center: ["38%", "50%"],
           data: rows.slice(0, 8).map((row) => ({ name: String(row[namesKey] ?? ""), value: toNumber(row[valuesKey]) })),
-          label: { color: "#aab7cc", fontSize: 9, formatter: "{b}\n{d}%" },
-          itemStyle: { borderColor: "#080d1f", borderWidth: 2 },
+          label: { color: "#111214", fontSize: 9, formatter: "{b}\n{d}%" },
+          itemStyle: { borderColor: "#ffffff", borderWidth: 2 },
           color: PALETTE,
         },
       ],
@@ -806,26 +815,29 @@ function sparkline(values, color) {
 }
 
 function renderKpis(kpis) {
-  const grid = $("#kpiGrid");
   const colors = {
-    indigo: "#7c8cff",
-    sky: "#38bdf8",
-    teal: "#2dd4bf",
-    violet: "#a78bfa",
-    green: "#34d399",
-    amber: "#fbbf24",
-    rose: "#fb7185",
+    indigo: "#4f46e5",
+    sky: "#0284c7",
+    teal: "#0d9488",
+    violet: "#7c3aed",
+    green: "#16a34a",
+    amber: "#ea580c",
+    rose: "#e11d48",
   };
-  grid.innerHTML = kpis
+  const markup = kpis
     .map(
       (kpi) => `<article class="kpi accent-${escapeAttr(kpi.accent)}" title="${escapeAttr(kpi.help)}">
         <div class="kpi-label">${escapeHtml(kpi.label)}</div>
         <div class="kpi-value">${escapeHtml(kpi.display)}</div>
         <div class="kpi-help">${escapeHtml(kpi.help)}</div>
-        <div class="kpi-spark">${sparkline(kpi.spark, colors[kpi.accent] || "#7c8cff")}</div>
+        <div class="kpi-spark">${sparkline(kpi.spark, colors[kpi.accent] || "#111214")}</div>
       </article>`
     )
     .join("");
+  const grid = $("#kpiGrid");
+  if (grid) grid.innerHTML = markup;
+  const landingGrid = $("#landingKpis");
+  if (landingGrid) landingGrid.innerHTML = markup;
 }
 
 function renderHeroStats(kpis) {
@@ -1393,18 +1405,22 @@ function autoGrow(textarea) {
 }
 
 function renderExamples() {
-  $("#exampleChips").innerHTML = EXAMPLES.map(
+  const html = EXAMPLES.map(
     (question) => `<button class="chip-btn" data-q="${escapeAttr(question)}">${escapeHtml(question)}</button>`
   ).join("");
+  $("#exampleChips").innerHTML = html;
+  const landingChips = $("#landingExampleChips");
+  if (landingChips) landingChips.innerHTML = html;
 }
 
 function navigate(page) {
-  const allowed = ["dashboard", "workspace", "history"];
-  const target = allowed.includes(page) ? page : "dashboard";
+  const allowed = ["landing", "dashboard", "workspace", "history"];
+  const target = allowed.includes(page) ? page : "landing";
   state.page = target;
+  document.body.classList.toggle("is-landing", target === "landing");
   $$(".page").forEach((section) => section.classList.toggle("hidden", section.id !== `page-${target}`));
   $$(".nav-link").forEach((link) => link.classList.toggle("active", link.dataset.page === target));
-  const labels = { dashboard: "Dashboard", workspace: "Ask Campus", history: "History" };
+  const labels = { landing: "3D Campus", dashboard: "Dashboard", workspace: "Ask Campus", history: "History" };
   $("#pageName").textContent = labels[target];
   if (window.location.hash !== `#${target}`) {
     history.replaceState(null, "", `#${target}`);
@@ -1413,22 +1429,335 @@ function navigate(page) {
   if (target === "history") renderHistory();
   requestAnimationFrame(() => {
     resizeCharts();
-    if (target === "dashboard") state.campus?.resize?.();
+    if (target === "landing") state.campus?.resize?.();
   });
 }
 
 function handleHash() {
-  const page = (window.location.hash || "#dashboard").slice(1);
-  navigate(page);
+  const raw = window.location.hash || "#landing";
+  if (raw.startsWith("#landing-")) {
+    navigate("landing");
+    requestAnimationFrame(() => {
+      document.getElementById(raw.slice(1))?.scrollIntoView({ behavior: "smooth" });
+    });
+    return;
+  }
+  navigate(raw.slice(1));
+}
+
+function setPresetUi(preset) {
+  $$(".preset-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.preset === preset));
+}
+
+function setMoodUi(mood) {
+  $$(".mood-btn").forEach((btn) => btn.classList.toggle("active", btn.dataset.mood === mood));
+}
+
+/* --------------------------------------------------------------------------
+   Sign In / Create Account (Client Store + Salted SHA-256)
+   -------------------------------------------------------------------------- */
+const AUTH_USERS_KEY = "yantrix_users_v1";
+const AUTH_SESSION_KEY = "yantrix_session_v1";
+
+async function hashSecret(secret) {
+  const input = `yantrix-au-2026:${secret}`;
+  if (window.crypto?.subtle) {
+    const bytes = new TextEncoder().encode(input);
+    const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest)).map((b) => b.toString(16).padStart(2, "0")).join("");
+  }
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0).toString(16);
+}
+
+function loadUsers() {
+  try {
+    const raw = localStorage.getItem(AUTH_USERS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveUsers(users) {
+  try {
+    localStorage.setItem(AUTH_USERS_KEY, JSON.stringify(users));
+  } catch {
+    /* ignore storage quota errors */
+  }
+}
+
+async function ensureDemoUser() {
+  const users = loadUsers();
+  const demoEmail = "faculty@alliance.edu.in";
+  if (!users.some((u) => u.email === demoEmail)) {
+    users.push({
+      id: "demo-faculty",
+      name: "Dr. Priya Nair",
+      email: demoEmail,
+      role: "Faculty",
+      department: "MCA",
+      passwordHash: await hashSecret("Alliance@2026"),
+      createdAt: new Date().toISOString(),
+    });
+    saveUsers(users);
+  }
+}
+
+function loadSessionUser() {
+  try {
+    const raw = localStorage.getItem(AUTH_SESSION_KEY) || sessionStorage.getItem(AUTH_SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+function setSessionUser(user, remember = true) {
+  state.user = user ? { name: user.name, email: user.email, role: user.role, department: user.department } : null;
+  try {
+    localStorage.removeItem(AUTH_SESSION_KEY);
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    if (state.user) {
+      const targetStorage = remember ? localStorage : sessionStorage;
+      targetStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(state.user));
+    }
+  } catch {
+    /* ignore storage errors */
+  }
+  renderAccountUi();
+}
+
+function userInitials(name) {
+  const parts = String(name || "AU").trim().split(/\s+/);
+  return parts.slice(0, 2).map((p) => p[0]?.toUpperCase() || "").join("") || "AU";
+}
+
+function renderAccountUi() {
+  const user = state.user;
+  const navActions = $("#landingAuthActions");
+  const heroCtas = $("#heroAuthCtas");
+  const sideAccount = $("#sideAccountBody");
+
+  if (user) {
+    const initials = escapeHtml(userInitials(user.name));
+    if (navActions) {
+      navActions.innerHTML = `
+        <a class="btn ghost" href="#dashboard" data-page="dashboard">Dashboard</a>
+        <div class="user-chip" title="${escapeAttr(user.email)}">
+          <span class="user-avatar">${initials}</span>
+          <span class="user-meta"><strong>${escapeHtml(user.name)}</strong><small>${escapeHtml(user.role)} · ${escapeHtml(user.department)}</small></span>
+        </div>
+        <button type="button" class="btn ghost" data-signout="1">Sign Out</button>
+      `;
+    }
+    if (heroCtas) {
+      heroCtas.innerHTML = `
+        <a class="btn primary btn-lg" href="#workspace" data-page="workspace">
+          Ask Campus AI
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </a>
+        <a class="btn ghost btn-lg" href="#dashboard" data-page="dashboard">Open Live Dashboard</a>
+      `;
+    }
+    if (sideAccount) {
+      sideAccount.innerHTML = `
+        <div class="side-account-user">
+          <strong>${escapeHtml(user.name)}</strong>
+          <small>${escapeHtml(user.role)} · ${escapeHtml(user.department)}</small>
+        </div>
+        <button type="button" class="btn ghost btn-sm" data-signout="1">Sign Out</button>
+      `;
+    }
+  } else {
+    if (navActions) {
+      navActions.innerHTML = `
+        <a class="btn ghost" href="#dashboard" data-page="dashboard">Dashboard</a>
+        <button type="button" class="btn ghost" data-open-auth="signin">Sign In</button>
+        <button type="button" class="btn primary" data-open-auth="signup">
+          Create Account
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      `;
+    }
+    if (heroCtas) {
+      heroCtas.innerHTML = `
+        <button type="button" class="btn primary btn-lg" data-open-auth="signup">
+          Create Free Account
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M5 12h14m-5-6 6 6-6 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button type="button" class="btn ghost btn-lg" data-open-auth="signin">Sign In</button>
+        <a class="btn ghost btn-lg" href="#dashboard" data-page="dashboard">Preview Dashboard</a>
+      `;
+    }
+    if (sideAccount) {
+      sideAccount.innerHTML = `
+        <div class="side-account-guest">
+          <strong>Guest Explorer</strong>
+          <small>Sign in for personalized workspace</small>
+        </div>
+        <button type="button" class="btn ghost btn-sm" data-open-auth="signin">Sign In</button>
+      `;
+    }
+  }
+}
+
+function showAuthError(message) {
+  const err = $("#authError");
+  if (!err) return;
+  err.textContent = message || "";
+  err.classList.toggle("hidden", !message);
+}
+
+function switchAuthTab(tab) {
+  const isSignup = tab === "signup";
+  $$(".auth-tab").forEach((el) => {
+    const active = el.dataset.authTab === tab;
+    el.classList.toggle("active", active);
+    el.setAttribute("aria-selected", active ? "true" : "false");
+  });
+  $("#signinForm")?.classList.toggle("hidden", isSignup);
+  $("#signupForm")?.classList.toggle("hidden", !isSignup);
+  $("#authModalTitle").textContent = isSignup ? "Create Your Account" : "Welcome Back";
+  showAuthError("");
+}
+
+function openAuthModal(tab = "signin") {
+  switchAuthTab(tab);
+  $("#authModal")?.classList.remove("hidden");
+  requestAnimationFrame(() => {
+    const targetInput = tab === "signup" ? $("#signupName") : $("#signinEmail");
+    targetInput?.focus();
+  });
+}
+
+function closeAuthModal() {
+  $("#authModal")?.classList.add("hidden");
+  showAuthError("");
 }
 
 function bindEvents() {
   window.addEventListener("hashchange", handleHash);
-  $$(".nav-link").forEach((link) => {
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      navigate(link.dataset.page);
+
+  $$(".mood-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.campus?.setMode?.(btn.dataset.mood);
+      setMoodUi(btn.dataset.mood);
     });
+  });
+
+  $$(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.campus?.setPreset?.(btn.dataset.preset);
+      setPresetUi(btn.dataset.preset);
+    });
+  });
+
+  $$(".arch-card").forEach((card) => {
+    card.addEventListener("click", () => {
+      const preset = card.dataset.fly;
+      state.campus?.setPreset?.(preset);
+      setPresetUi(preset);
+      $("#hero")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  });
+
+  $("#authCloseBtn")?.addEventListener("click", closeAuthModal);
+  $("#authModal")?.addEventListener("click", (event) => {
+    if (event.target.id === "authModal") closeAuthModal();
+  });
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !$("#authModal")?.classList.contains("hidden")) {
+      closeAuthModal();
+    }
+  });
+
+  $("#demoFillBtn")?.addEventListener("click", async () => {
+    await ensureDemoUser();
+    $("#signinEmail").value = "faculty@alliance.edu.in";
+    $("#signinPassword").value = "Alliance@2026";
+    $("#signinForm").requestSubmit();
+  });
+
+  $("#signinForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const email = $("#signinEmail").value.trim().toLowerCase();
+    const password = $("#signinPassword").value;
+    const remember = $("#signinRemember")?.checked ?? true;
+    if (!email || !email.includes("@")) {
+      showAuthError("Please enter a valid university email address.");
+      return;
+    }
+    if (!password) {
+      showAuthError("Please enter your password.");
+      return;
+    }
+    await ensureDemoUser();
+    const users = loadUsers();
+    const found = users.find((u) => u.email === email);
+    const hashed = await hashSecret(password);
+    if (!found || found.passwordHash !== hashed) {
+      showAuthError("Invalid email or password. Try 'Try Demo Faculty' or create a new account.");
+      return;
+    }
+    setSessionUser(found, remember);
+    closeAuthModal();
+    toast(`Signed in as ${found.name}`);
+  });
+
+  $("#signupForm")?.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = $("#signupName").value.trim();
+    const email = $("#signupEmail").value.trim().toLowerCase();
+    const role = $("#signupRole").value;
+    const department = $("#signupDept").value;
+    const password = $("#signupPassword").value;
+    const confirm = $("#signupConfirm").value;
+
+    if (name.length < 2) {
+      showAuthError("Please enter your full name (at least 2 characters).");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      showAuthError("Please enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      showAuthError("Password must be at least 6 characters.");
+      return;
+    }
+    if (password !== confirm) {
+      showAuthError("Passwords do not match.");
+      return;
+    }
+
+    await ensureDemoUser();
+    const users = loadUsers();
+    if (users.some((u) => u.email === email)) {
+      showAuthError("An account with this email already exists. Please sign in instead.");
+      return;
+    }
+
+    const newUser = {
+      id: `user-${Date.now()}`,
+      name,
+      email,
+      role,
+      department,
+      passwordHash: await hashSecret(password),
+      createdAt: new Date().toISOString(),
+    };
+    users.push(newUser);
+    saveUsers(users);
+    setSessionUser(newUser, true);
+    closeAuthModal();
+    $("#signupForm").reset();
+    toast(`Account created! Welcome, ${name}`);
   });
 
   $("#deptFilter").addEventListener("change", (event) => {
@@ -1496,8 +1825,44 @@ function bindEvents() {
   });
 
   document.addEventListener("click", (event) => {
+    const pageLink = event.target.closest("[data-page]");
+    if (pageLink) {
+      event.preventDefault();
+      navigate(pageLink.dataset.page);
+      return;
+    }
+    const authOpen = event.target.closest("[data-open-auth]");
+    if (authOpen) {
+      event.preventDefault();
+      openAuthModal(authOpen.dataset.openAuth || "signin");
+      return;
+    }
+    const authTabBtn = event.target.closest("[data-auth-tab]");
+    if (authTabBtn) {
+      event.preventDefault();
+      switchAuthTab(authTabBtn.dataset.authTab);
+      return;
+    }
+    const passToggle = event.target.closest("[data-toggle-pass]");
+    if (passToggle) {
+      const input = document.getElementById(passToggle.dataset.togglePass);
+      if (input) {
+        const show = input.type === "password";
+        input.type = show ? "text" : "password";
+        passToggle.textContent = show ? "Hide" : "Show";
+      }
+      return;
+    }
+    const signoutBtn = event.target.closest("[data-signout]");
+    if (signoutBtn) {
+      event.preventDefault();
+      setSessionUser(null);
+      toast("Signed out.");
+      return;
+    }
     const questionButton = event.target.closest("[data-q]");
     if (questionButton) {
+      if (state.page !== "workspace") navigate("workspace");
       ask(questionButton.dataset.q, { fresh: questionButton.dataset.fresh === "1" });
       return;
     }
@@ -1550,6 +1915,9 @@ function downloadCsv(columns, rows, filename) {
    Boot
    -------------------------------------------------------------------------- */
 async function init() {
+  await ensureDemoUser();
+  state.user = loadSessionUser();
+  renderAccountUi();
   renderExamples();
   bindEvents();
   renderActivity([], "Waiting for a question", false);
@@ -1557,11 +1925,14 @@ async function init() {
   const canvas = $("#campusCanvas");
   if (canvas) {
     state.campus = initCampus(canvas, {
+      initialMode: "day",
       onToggle: (running) => {
         $("#tourLabel").textContent = running ? "Pause 3D" : "Play 3D";
       },
+      onModeChange: setMoodUi,
+      onPresetChange: setPresetUi,
     });
-    if (canvas.closest(".hero")?.classList.contains("no-webgl")) {
+    if (canvas.closest(".hero, .landing-hero-stage")?.classList.contains("no-webgl")) {
       $("#tourBtn").disabled = true;
       $("#tourLabel").textContent = "3D unavailable";
     }
